@@ -10,3 +10,8 @@ dependencies = [
 
 [tool.uv.sources]
 geocoder = { path = "../../../for_dropbox/PPR/mvp/geocoder" }
+
+[dependency-groups]
+dev = [
+    "ipython>=8.30.0",
+]
