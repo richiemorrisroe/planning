@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "folium>=0.19.1",
     "geocoder",
     "pyproj>=3.7.0",
 ]
