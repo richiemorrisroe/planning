@@ -4,7 +4,7 @@ import pandas as pd
 
 from geocode import sql
 
-con = sql.create_connection("planning.db")
+
 
 
 
