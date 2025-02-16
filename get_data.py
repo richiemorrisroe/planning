@@ -11,11 +11,13 @@ parser = argparse.ArgumentParser()
 
 parser.add_argument("--start-integer", default=1, type=int)
 parser.add_argument("--end-integer", default=10, type=int)
+parser.add_argument("--table-name", default="planning_applications", type=str)
 
 args = parser.parse_args()
 
 start = args.start_integer
 end = args.end_integer
+table_name = args.table_name
 
 if end <= start:
     raise ValueError("end must be greater than start")
@@ -46,13 +48,13 @@ for x in range(start, end):
             results_df = pd.concat([results_df, att_df])
             sql.load_data_into_table(
                 con,
-                table_name="planning_applications",
+                table_name=table_name,
                 data=results_df,
                 if_exists="append",
             )
             ##reset state to avoid repeated applications
             responses = []
-            results_df = pd.DataFrame()
+            # results_df = pd.DataFrame()
         else:
             continue
     except Exception as e:
