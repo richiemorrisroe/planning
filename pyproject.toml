@@ -11,6 +11,8 @@ dependencies = [
     "geocoder",
     "pandas>=2.2.3",
     "pyproj>=3.7.0",
+    "django>=5.1.6",
+    "django-cors-headers>=4.7.0",
 ]
 
 [tool.uv.sources]
