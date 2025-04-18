@@ -18,7 +18,7 @@ class PlanningApplication(models.Model):
     applicant_surname = models.CharField(max_length=200, null=True)
     land_use_code = models.CharField(max_length=100, null=True)
     area_of_site = models.FloatField(null=True)
-    num_residential_units = models.IntegerField(default=0)
+    num_residential_units = models.IntegerField(default=0, null=True)
     one_off_house = models.CharField(max_length=100, null=True)
     floor_area = models.FloatField(null=True)
     received_date = models.DateField(null=True,default=dt.date(year=1970, month=1, day=1))
