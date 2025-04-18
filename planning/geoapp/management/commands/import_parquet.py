@@ -87,11 +87,7 @@ class Command(BaseCommand):
 
                 applications_to_create.append(PlanningApplication(**filtered_record))
 
-            # Optional: Remove the pickle dump if no longer needed for debugging
-            # with open('test.pkl', 'wb') as f:
-            #     pickle.dump(applications_to_create, f)
-
-            self.stdout.write(f"Attempting to bulk create {len(applications_to_create)} records...")
+            self.stdout.write(f"Processed {len(applications_to_create)} records. Attempting bulk create...")
 
             # Use bulk_create for efficiency within a transaction
             with transaction.atomic():
