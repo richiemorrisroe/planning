@@ -1,3 +1,4 @@
+import pickle
 import logging
 import pandas as pd
 from django.core.management.base import BaseCommand
@@ -70,6 +71,9 @@ class Command(BaseCommand):
                             filtered_record[k] = v
 
                 applications_to_create.append(PlanningApplication(**filtered_record))
+
+            with open('test.pkl', 'wb') as f:
+                pickle.dump(applications_to_create, f)
 
             self.stdout.write(f"Attempting to bulk create {len(applications_to_create)} records...")
 
