@@ -41,7 +41,7 @@ ENV UV_COMPILE_BYTECODE=1
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=uv.lock,target=uv.lock \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-    uv sync --frozen  --no-dev   
+    /root/.local/bin/uv sync --frozen  --no-dev   
 
 
                                                                                                                          
@@ -62,6 +62,6 @@ EXPOSE 8000
 # Define the entrypoint script to run migrations and then the main command                                               
 ENTRYPOINT ["/entrypoint.sh"]                                                                                            
                                                                                                                          
-# Default command to run when the container starts                                                                       
-# Runs the Django development server, listening on all interfaces within the container                                   
-CMD ["uv", "run", "python", "planning/manage.py", "runserver", "0.0.0.0:8000"]    
+# Default command to run when the container starts
+# Runs the Django development server, listening on all interfaces within the container
+CMD ["/root/.local/bin/uv", "run", "python", "planning/manage.py", "runserver", "0.0.0.0:8000"]
