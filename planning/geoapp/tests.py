@@ -11,5 +11,5 @@ def test_1_is_equal_to_1():
 
 @pytest.mark.django_db    
 def test_planning_application_can_be_loaded():
-    app = PlanningApplication.objects.get(application_number=1)
+    app = PlanningApplication.objects.get()
     assert app is not None
