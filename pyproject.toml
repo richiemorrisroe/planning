@@ -14,6 +14,7 @@ dependencies = [
     "django>=5.1.6",
     "django-cors-headers>=4.7.0",
     "pytest-django>=4.11.1",
+    "gdal", # Add GDAL Python bindings for GeoDjango
 ]
 
 [tool.uv.sources]
