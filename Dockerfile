@@ -23,26 +23,27 @@ RUN apt-get update && \
     gdal-bin \                                                                                                           
     libgdal-dev \                                                                                                        
     libspatialite-dev \                                                                                                  
-    libsqlite3-dev \                                                                                                     
+    libsqlite3-dev \
+    curl ca-certificates \
     # Clean up APT cache to save space                                                                                   
     && apt-get clean && rm -rf /var/lib/apt/lists/*                                                                      
-                                                                                                                         
-# Install uv globally in the container                                                                                   
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh                                                                      
-# Add uv's default installation directory to the PATH                                                                    
-ENV PATH="/root/.cargo/bin:$PATH"                                                                                        
-                                                                                                                         
-# Copy only the dependency definition files first to leverage Docker cache                                               
-COPY pyproject.toml uv.lock* ./                                                                                          
-# Use uv.lock* in case the file doesn't exist yet                                                                        
-                                                                                                                         
-# Install Python dependencies using uv                                                                                   
-# --system: Install into the system Python environment within the container                                              
-# --no-cache: Avoid caching downloads during the build to keep the layer smaller                                         
-# Use sync if uv.lock exists and is preferred, otherwise install from pyproject.toml                                     
-# RUN if [ -f uv.lock ]; then uv sync --system --no-cache; else uv pip install --system --no-cache -r pyproject.toml; fi 
-# Simpler approach if lock file isn't strictly required during build:                                                    
-RUN uv pip install --system --no-cache --requirement pyproject.toml                                                      
+
+ADD https://astral.sh/uv/install.sh /uv-installer.sh
+
+# Run the installer then remove it
+RUN sh /uv-installer.sh && rm /uv-installer.sh
+
+ENV UV_LINK_MODE=copy
+ENV PATH="/root/.local/bin/:$PATH"
+ENV UV_COMPILE_BYTECODE=1
+                                                                                                                        
+    # Install uv globally in the container
+RUN --mount=type=cache,target=/root/.cache/uv \
+    --mount=type=bind,source=uv.lock,target=uv.lock \
+    --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
+    uv sync --frozen  --no-dev   
+
+
                                                                                                                          
 # Copy the rest of the application code into the container                                                               
 # Copy the Django project directory                                                                                      
