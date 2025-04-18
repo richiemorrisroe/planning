@@ -34,7 +34,6 @@ class PlanningApplication(models.Model):
     linkappdetails = models.CharField(max_length=400, null=True)
     one_off_kpi = models.CharField(max_length=10, null=True)
 
-    class Meta:
-        db_table = "planning_applications_latlong"
+
 
 # Create your models here.
