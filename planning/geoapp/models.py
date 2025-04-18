@@ -4,12 +4,12 @@ from django.db import models
 
 
 class PlanningApplication(models.Model):
-    latitude = models.FloatField(db_column="Latitude")
-    longitude = models.FloatField(db_column="Longitude")
-    application_number = models.CharField(max_length=100, db_column="ApplicationNumber")
-    application_status = models.CharField(max_length=100, db_column="ApplicationStatus")
-    decision = models.CharField(max_length=100, null=True, blank=True, db_column="Decision")
-    development_address = models.TextField(db_column="DevelopmentAddress")
+    latitude = models.FloatField()
+    longitude = models.FloatField()
+    application_number = models.CharField(max_length=100)
+    application_status = models.CharField(max_length=100)
+    decision = models.CharField(max_length=100, null=True, blank=True)
+    development_address = models.TextField(null=True)
     development_postcode = models.TextField(null=True)
     itm_easting = models.IntegerField(null=True)
     itm_northing = models.IntegerField(null=True)
