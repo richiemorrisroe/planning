@@ -7,7 +7,7 @@ class PlanningApplication(models.Model):
     latitude = models.FloatField()
     longitude = models.FloatField()
     application_number = models.CharField(max_length=100)
-    application_status = models.CharField(max_length=100)
+    application_status = models.CharField(max_length=100, null=True, blank=True)
     decision = models.CharField(max_length=100, null=True, blank=True)
     development_address = models.TextField(null=True)
     development_postcode = models.TextField(null=True)
