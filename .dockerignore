@@ -1,0 +1,46 @@
+# Git files                                                                                                              
+.git                                                                                                                     
+.gitignore                                                                                                               
+                                                                                                                         
+# Python cache/artefacts                                                                                                 
+__pycache__/                                                                                                             
+*.pyc                                                                                                                    
+*.pyo                                                                                                                    
+*.pyd                                                                                                                    
+*.db                                                                                                                     
+*.sqlite3* # Exclude the local database file                                                                             
+*.parquet # Exclude local data files                                                                                     
+                                                                                                                         
+# Virtual environment folders                                                                                            
+.venv                                                                                                                    
+venv                                                                                                                     
+env                                                                                                                      
+.env                                                                                                                     
+                                                                                                                         
+# IDE folders                                                                                                            
+.vscode/                                                                                                                 
+.idea/                                                                                                                   
+                                                                                                                         
+# OS-specific files                                                                                                      
+*.DS_Store                                                                                                               
+Thumbs.db                                                                                                                
+                                                                                                                         
+# Docker files (don't copy themselves)                                                                                   
+Dockerfile                                                                                                               
+.dockerignore                                                                                                            
+entrypoint.sh                                                                                                            
+                                                                                                                         
+# Test reports, coverage data etc.                                                                                       
+htmlcov/
+.coverage                                                                                                                
+.pytest_cache/                                                                                                           
+                                                                                                                         
+# Build artifacts                                                                                                        
+dist/                                                                                                                    
+build/                                                                                                                   
+*.egg-info/
+
+#files
+*.parquet
+*.csv
+*.pkl
