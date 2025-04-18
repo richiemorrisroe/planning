@@ -1,7 +1,7 @@
 import logging
 import pandas as pd
 from django.core.management.base import BaseCommand
-from django.db import transaction
+from django.db import transaction, models
 
 from geoapp.models import PlanningApplication
 
