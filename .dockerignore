@@ -28,7 +28,7 @@ Thumbs.db
 # Docker files (don't copy themselves)                                                                                   
 Dockerfile                                                                                                               
 .dockerignore                                                                                                            
-entrypoint.sh                                                                                                            
+
                                                                                                                          
 # Test reports, coverage data etc.                                                                                       
 htmlcov/
