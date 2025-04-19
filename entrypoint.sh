@@ -7,9 +7,8 @@ echo "Waiting for database to be ready..."
 # For SQLite, this isn't strictly necessary, but good practice.                                                          
                                                                                                                          
 echo "Running Database Migrations..."                                                                                    
-# Use uv to run the migrate command                                                                                      
-# --noinput prevents it from asking interactive questions                                                                
-uv run python planning/manage.py migrate --noinput                                                                       
+# Run migrations directly with python
+python planning/manage.py migrate --noinput                                                                       
                                                                                                                          
 echo "Starting Server..."                                                                                                
 # Execute the command passed as arguments to this script (which is the CMD from Dockerfile)                              

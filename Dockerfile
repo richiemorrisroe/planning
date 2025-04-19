@@ -29,41 +29,36 @@ RUN apt-get update && \
     # Clean up APT cache to save space                                                                                   
     && apt-get clean && rm -rf /var/lib/apt/lists/*                                                                      
 
+# Download and install uv
 ADD https://astral.sh/uv/install.sh /uv-installer.sh
+RUN chmod +x /uv-installer.sh && \
+    /uv-installer.sh && \
+    rm /uv-installer.sh
 
-# Run the installer then remove it
-# RUN sh /uv-installer.sh
-#     # && rm /uv-installer.sh
-
-# ENV UV_LINK_MODE=copy
-# ENV PATH="/root/.local/bin/:$PATH"
-# ENV UV_COMPILE_BYTECODE=1
-                                                                                                                        
-    # Install uv globally in the container
-# RUN --mount=type=cache,target=/root/.cache/uv \
-#     --mount=type=bind,source=uv.lock,target=uv.lock \
-#     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
-#     /root/.local/bin/uv sync --frozen  --no-dev   
+# Set uv environment variables
+ENV UV_LINK_MODE=copy
+ENV PATH="/root/.local/bin:$PATH"
+ENV UV_COMPILE_BYTECODE=1
 
 
-                                                                                                                         
-# # Copy the rest of the application code into the container                                                               
-# # Copy the Django project directory                                                                                      
-# COPY ./planning ./planning                                                                                               
-# # Copy the manage.py script                                                                                              
-# # COPY ./manage.py ./manage.py                                                                                             
-# # Copy the entrypoint script (we'll create this next)                                                                    
-# COPY entrypoint.sh /entrypoint.sh                                                                                      
-                                                                                                                         
-# # Make the entrypoint script executable                                                                                  
-# RUN chmod +x /entrypoint.sh                                                                                              
-                                                                                                                         
-# # Expose the port the app runs on (Django default is 8000)                                                               
-# EXPOSE 8000                                                                                                              
-                                                                                                                         
-# # Define the entrypoint script to run migrations and then the main command                                               
-# ENTRYPOINT ["/entrypoint.sh"]                                                                                            
-                                                                                                                         
-# # Default command to run when the container starts
-# # Runs the Django development server, listening on all interfaces within the container
-# CMD ["/root/.local/bin/uv", "run", "python", "planning/manage.py", "runserver", "0.0.0.0:8000"]
+# Copy dependency files
+COPY pyproject.toml uv.lock ./
+
+# Install dependencies using uv
+RUN uv pip install --system
+
+# Copy the application code into the container
+COPY ./planning ./planning
+COPY entrypoint.sh /entrypoint.sh
+
+# Make the entrypoint script executable
+RUN chmod +x /entrypoint.sh
+
+# Expose the port the app runs on (Django default is 8000)
+EXPOSE 8000
+
+# Define the entrypoint script to run migrations and then the main command
+ENTRYPOINT ["/entrypoint.sh"]
+
+# Default command to run when the container starts
+CMD ["python", "planning/manage.py", "runserver", "0.0.0.0:8000"]
