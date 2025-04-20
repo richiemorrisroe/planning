@@ -12,7 +12,7 @@ echo "Running Database Migrations..."
 
 echo "Running tests"
 
-/root/.local/bin/uv run tool pytest
+/root/.local/bin/uvx pytest
 
 
 echo "Starting Server..."                                                                                                
