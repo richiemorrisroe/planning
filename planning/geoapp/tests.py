@@ -1,15 +1,173 @@
-
-from django.test import TestCase
 import pytest
+import datetime as dt
+from django.urls import reverse
+from django.urls import resolve # For URL tests
 
-from geoapp.models import PlanningApplication
-from geoapp.views import home, get_points
+from .models import PlanningApplication
+from .views import home, get_points # For URL tests
 
-# Create your tests here.
-def test_1_is_equal_to_1():
+# Mark all tests in this module to use the database
+pytestmark = pytest.mark.django_db
+
+# --- Model Tests (pytest style) ---
+
+def test_create_minimal_planning_application(db): # Add db fixture
+    """Test creating an application with only required fields (pytest style)."""
+    app = PlanningApplication.objects.create(
+        latitude=53.1,
+        longitude=-8.1,
+        application_number="TEST001"
+    )
+    # Use standard assert statements
+    assert PlanningApplication.objects.count() == 1
+    assert app.latitude == 53.1
+    assert app.longitude == -8.1
+    assert app.application_number == "TEST001"
+    # Check default values for some fields
+    assert app.application_status is None
+    assert app.num_residential_units == 0 # Default is 0
+    assert app.received_date == dt.date(1970, 1, 1) # Default date
+
+def test_create_full_planning_application(db): # Add db fixture
+    """Test creating an application with various fields populated (pytest style)."""
+    test_date = dt.date(2024, 1, 15)
+    PlanningApplication.objects.create( # No need to assign to 'app' if not used directly
+        latitude=53.2,
+        longitude=-8.2,
+        application_number="TEST002",
+        application_status="GRANTED",
+        decision="Permission Granted",
+        development_address="123 Dev Lane",
+        num_residential_units=5,
+        received_date=test_date,
+        # ... add other fields as needed ...
+    )
+    assert PlanningApplication.objects.count() == 1
+    # Retrieve the object to check its fields
+    retrieved_app = PlanningApplication.objects.get(application_number="TEST002")
+    assert retrieved_app.application_status == "GRANTED"
+    assert retrieved_app.num_residential_units == 5
+    assert retrieved_app.received_date == test_date
+
+# --- View Tests ---
+
+@pytest.fixture
+def setup_points(db):
+    """Fixture to create some test points for API tests."""
+    PlanningApplication.objects.create(
+        latitude=53.1, longitude=-8.1, application_number="IN_BOUNDS_1",
+        application_status="PENDING", decision="N/A", development_address="Addr 1"
+    )
+    PlanningApplication.objects.create(
+        latitude=53.15, longitude=-8.15, application_number="IN_BOUNDS_2",
+        application_status="GRANTED", decision="Permitted", development_address="Addr 2"
+    )
+    PlanningApplication.objects.create(
+        latitude=54.0, longitude=-9.0, application_number="OUT_BOUNDS_NORTH",
+        application_status="REFUSED", decision="Denied", development_address="Addr 3"
+    )
+    PlanningApplication.objects.create(
+        latitude=52.0, longitude=-7.0, application_number="OUT_BOUNDS_SOUTH",
+        application_status="PENDING", decision="N/A", development_address="Addr 4"
+    )
+
+def test_home_view_status_code(client):
+    """Tests that the home page loads successfully."""
+    url = reverse('home') # Assumes url name is 'home' in geoapp.urls
+    response = client.get(url)
+    assert response.status_code == 200
+
+def test_home_view_uses_correct_template(client):
+    """Tests that the home view uses the map.html template."""
+    url = reverse('home')
+    response = client.get(url)
+    # Check template name exists in the list of templates used
+    assert 'geoapp/map.html' in [t.name for t in response.templates]
+    # Check for some expected content from map.html
+    assert b'<div id="map"></div>' in response.content # Check for map div ID
+
+def test_get_points_api_empty_db(client):
+    """Tests the API returns an empty list when no data exists in DB."""
+    url = reverse('get_points') + "?north=54&south=52&east=-7&west=-9" # Example bounds
+    response = client.get(url)
+    assert response.status_code == 200
+    assert response.headers['Content-Type'] == 'application/json'
+    assert response.json() == []
+
+def test_get_points_api_no_points_in_bounds(client, setup_points):
+    """Tests the API returns an empty list when no data is within the requested bounds."""
+    url = reverse('get_points') + "?north=51&south=50&east=-6&west=-7" # Bounds with no points
+    response = client.get(url)
+    assert response.status_code == 200
+    assert response.headers['Content-Type'] == 'application/json'
+    assert response.json() == []
+
+def test_get_points_api_points_in_bounds(client, setup_points):
+    """Tests the API returns correct points within the requested bounds."""
+    # Bounds designed to include the two "IN_BOUNDS" points
+    url = reverse('get_points') + "?north=53.2&south=53.0&east=-8.0&west=-8.2"
+    response = client.get(url)
+    assert response.status_code == 200
+    assert response.headers['Content-Type'] == 'application/json'
+    data = response.json()
+    assert len(data) == 2
+
+    # Check the structure and content of the returned points
+    app_numbers = {p['ApplicationNumber'] for p in data}
+    assert app_numbers == {"IN_BOUNDS_1", "IN_BOUNDS_2"}
+
+    # Verify one point in detail
+    point1 = next(p for p in data if p['ApplicationNumber'] == 'IN_BOUNDS_1')
+    assert point1['latitude'] == 53.1
+    assert point1['longitude'] == -8.1
+    assert point1['ApplicationStatus'] == "PENDING"
+    assert point1['Decision'] == "N/A"
+    assert point1['DevelopmentAddress'] == "Addr 1"
+
+def test_get_points_api_limit(client, db): # Added db fixture here too
+    """Tests that the API limits results to 1000."""
+    # Create 1005 points within the same bounds
+    for i in range(1005):
+        PlanningApplication.objects.create(
+            latitude=53.1 + (i * 0.0001), # Slightly different lat
+            longitude=-8.1,
+            application_number=f"LIMIT_TEST_{i}"
+        )
+
+    url = reverse('get_points') + "?north=54&south=52&east=-7&west=-9" # Wide bounds
+    response = client.get(url)
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1000 # Check that only 1000 are returned
+
+def test_get_points_api_missing_params(client):
+    """Tests how the API handles missing bounding box parameters (expects error)."""
+    url = reverse('get_points') # No query parameters
+    # Depending on how robust you want the view, this might raise an error
+    # or return a specific HTTP error code (like 400 Bad Request).
+    # Let's assume it raises a ValueError for now when float() fails.
+    with pytest.raises(ValueError): # Or TypeError if None is passed to float()
+         client.get(url)
+    # OR if you add error handling in the view:
+    # response = client.get(url)
+    # assert response.status_code == 400 # Bad Request
+
+# --- URL Tests ---
+
+def test_home_url_resolves():
+    """Tests that the root URL resolves to the home view."""
+    resolver = resolve('/')
+    assert resolver.func == home
+    assert resolver.url_name == 'home'
+
+def test_get_points_url_resolves():
+    """Tests that the API URL resolves to the get_points view."""
+    resolver = resolve('/api/points')
+    assert resolver.func == get_points
+    assert resolver.url_name == 'get_points'
+
+# --- Existing Test ---
+def test_1_is_equal_to_1(): # Keep this simple sanity check if you like
     assert 1 == 1
 
-# @pytest.mark.django_db    
-# def test_planning_application_can_be_loaded():
-#     app = PlanningApplication.objects.get()
-#     assert app is not None
+# Old commented-out test removed
