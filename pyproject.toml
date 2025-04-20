@@ -22,3 +22,6 @@ dev = [
     "matplotlib>=3.9.3",
     "plotnine>=0.14.3",
 ]
+[tool.pytest.ini_options]
+python_files = "tests.py" "test_*.py" "*_tests.py"
+DJANGO_SETTINGS_MODULE = planning.settings
