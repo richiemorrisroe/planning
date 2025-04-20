@@ -47,7 +47,7 @@ ENV UV_COMPILE_BYTECODE=1
 COPY pyproject.toml uv.lock ./
 
 # Install dependencies using uv
-RUN uv sync  --frozen --no-dev
+RUN uv sync  --frozen 
 
 # Copy the application code into the container
 COPY ./planning ./planning
