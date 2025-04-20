@@ -8,8 +8,11 @@ echo "Waiting for database to be ready..."
                                                                                                                          
 echo "Running Database Migrations..."                                                                                    
 # Run migrations directly with python
-python planning/manage.py migrate --noinput                                                                       
-                                                                                                                         
+/root/.local/bin/uv run planning/manage.py migrate --noinput                                                                       
+echo $PATH
+
+echo $(whereis uv)
+
 echo "Starting Server..."                                                                                                
 # Execute the command passed as arguments to this script (which is the CMD from Dockerfile)                              
 exec "$@"                                            

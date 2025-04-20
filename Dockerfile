@@ -26,6 +26,8 @@ RUN apt-get update && \
     libsqlite3-dev \
     curl \
     ca-certificates \
+    build-essential \
+    libsqlite3-mod-spatialite \
     # Clean up APT cache to save space                                                                                   
     && apt-get clean && rm -rf /var/lib/apt/lists/*                                                                      
 
@@ -37,7 +39,7 @@ RUN chmod +x /uv-installer.sh && \
 
 # Set uv environment variables
 ENV UV_LINK_MODE=copy
-ENV PATH="/root/.local/bin:$PATH"
+ENV PATH="/root/.local/bin/:$PATH"
 ENV UV_COMPILE_BYTECODE=1
 
 
@@ -61,4 +63,5 @@ EXPOSE 8000
 ENTRYPOINT ["/entrypoint.sh"]
 
 # Default command to run when the container starts
-CMD ["python", "planning/manage.py", "runserver", "0.0.0.0:8000"]
+CMD ["/root/.local/bin/uv", "run", "planning/manage.py", "runserver", "0.0.0.0:8000"]
+
