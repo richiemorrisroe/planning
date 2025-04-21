@@ -19,7 +19,7 @@ def get_points(request):
 
     # Create a bounding box polygon
     try:
-        bbox = Polygon.from_bbox((west, south, east, north))
+        bbox = Polygon.from_bbox((south, west, north, east))
         bbox.srid = 4326 # Ensure WGS84
         print(f"{bbox=}")
     except GEOSException as e:
@@ -48,6 +48,7 @@ def get_points(request):
             coordinates = geojson_data.get('coordinates')
             if coordinates and len(coordinates) == 2:
                 longitude, latitude = coordinates # GeoJSON is [lon, lat]
+                print(f"{longitude=}, {latitude=}")
             else:
                 # Skip points with invalid GeoJSON or coordinates
                 continue
