@@ -146,7 +146,7 @@ def test_get_points_api_missing_params(client):
     # Depending on how robust you want the view, this might raise an error
     # or return a specific HTTP error code (like 400 Bad Request).
     # Let's assume it raises a ValueError for now when float() fails.
-    with pytest.raises(ValueError): # Or TypeError if None is passed to float()
+    with pytest.raises(TypeError): # Or TypeError if None is passed to float()
          client.get(url)
     # OR if you add error handling in the view:
     # response = client.get(url)
