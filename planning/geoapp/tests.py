@@ -1,8 +1,11 @@
+import json
+
 import pytest
 import datetime as dt
 from django.urls import reverse
 from django.urls import resolve # For URL tests
-from django.contrib.gis.geos import Point
+from django.contrib.gis.geos import Point, Polygon
+
 
 from .models import PlanningApplication
 from .views import home, get_points # For URL tests
@@ -165,8 +168,33 @@ def test_get_points_url_resolves():
     assert resolver.func == get_points
     assert resolver.url_name == 'get_points'
 
-# --- Existing Test ---
-def test_1_is_equal_to_1(): # Keep this simple sanity check if you like
-    assert 1 == 1
+# def test_get_points_can_find_some_planning_applications(client):
+#     """this basically catches breakages in displaying the planning applications"""
+#     north = 53.1
+#     south = 51.1
+#     east = -4
+#     west = -8
+#     url = reverse(get_points) +  f"?north={north}&south={south}&east={east}.0&west={west}"
+#     response = client.get(url)
+#     # print(f"{len(json.loads(response.content))=}")
+#     response_json = json.loads(response.content)
+#     assert len(response_json) > 0
 
-# Old commented-out test removed
+# def test_planning_applications_can_be_loaded_based_on_bounding_box(client):
+#     # north = 53.1
+#     # south = 51.1
+#     # east = -4
+#     # west = -8
+#     north = 90
+#     south = -90
+#     east = 180
+#     west = -180
+#     bbox = Polygon.from_bbox([west, south, east, north])
+#     assert bbox.area > 0
+#     print(f"{bbox.area=}")
+#     # points = PlanningApplication.objects.filter(location__within=bbox)-
+#     p = PlanningApplication.objects.all()[0:5]
+#     print(f"{p=}")
+#     assert len(p) > 0
+    
+    

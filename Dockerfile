@@ -19,7 +19,8 @@ WORKDIR /app
 # - libsqlite3-dev: SQLite development headers (sometimes needed by SpatiaLite or other packages)                        
 # We combine update, install, and clean in one RUN layer to reduce image size                                            
 RUN apt-get update && \                                                                                                  
-    apt-get install -y --no-install-recommends \                                                                         
+    apt-get install -y \
+    # --no-install-recommends \                                                                         
     gdal-bin \                                                                                                           
     libgdal-dev \                                                                                                        
     libspatialite-dev \                                                                                                  
@@ -28,8 +29,10 @@ RUN apt-get update && \
     ca-certificates \
     build-essential \
     libsqlite3-mod-spatialite \
+    sqlite3 \
     # Clean up APT cache to save space                                                                                   
-    && apt-get clean && rm -rf /var/lib/apt/lists/*                                                                      
+    && apt-get clean
+    # && rm -rf /var/lib/apt/lists/*                                                                      
 
 # Download and install uv
 ADD https://astral.sh/uv/install.sh /uv-installer.sh

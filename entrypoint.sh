@@ -14,7 +14,7 @@ echo "Running Database Migrations..."
 
 echo "Running tests"
 
-/root/.local/bin/uv run pytest planning
+/root/.local/bin/uv run pytest planning 
 
 
 echo "Starting Server..."                                                                                                
