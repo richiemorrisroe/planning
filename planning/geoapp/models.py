@@ -1,11 +1,9 @@
 import datetime as dt
 
+from django.contrib.gis.db import models as gis_models
 from django.db import models
-
-
 class PlanningApplication(models.Model):
-    latitude = models.FloatField()
-    longitude = models.FloatField()
+    location = gis_models.PointField(srid=4326, null=True, blank=True)  # WGS84
     application_number = models.CharField(max_length=100)
     application_status = models.CharField(max_length=100, null=True, blank=True)
     decision = models.CharField(max_length=100, null=True, blank=True)
