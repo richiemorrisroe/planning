@@ -2,6 +2,7 @@ import pytest
 import datetime as dt
 from django.urls import reverse
 from django.urls import resolve # For URL tests
+from django.contrib.gis.geos import Point
 
 from .models import PlanningApplication
 from .views import home, get_points # For URL tests
@@ -13,15 +14,16 @@ pytestmark = pytest.mark.django_db
 
 def test_create_minimal_planning_application(db): # Add db fixture
     """Test creating an application with only required fields (pytest style)."""
+    test_location = Point(-8.1, 53.1, srid=4326) # lon, lat
     app = PlanningApplication.objects.create(
-        latitude=53.1,
-        longitude=-8.1,
+        location=test_location,
         application_number="TEST001"
     )
     # Use standard assert statements
     assert PlanningApplication.objects.count() == 1
-    assert app.latitude == 53.1
-    assert app.longitude == -8.1
+    assert app.location == test_location
+    assert app.location.x == -8.1 # longitude
+    assert app.location.y == 53.1 # latitude
     assert app.application_number == "TEST001"
     # Check default values for some fields
     assert app.application_status is None
@@ -31,9 +33,9 @@ def test_create_minimal_planning_application(db): # Add db fixture
 def test_create_full_planning_application(db): # Add db fixture
     """Test creating an application with various fields populated (pytest style)."""
     test_date = dt.date(2024, 1, 15)
+    test_location = Point(-8.2, 53.2, srid=4326) # lon, lat
     PlanningApplication.objects.create( # No need to assign to 'app' if not used directly
-        latitude=53.2,
-        longitude=-8.2,
+        location=test_location,
         application_number="TEST002",
         application_status="GRANTED",
         decision="Permission Granted",
@@ -45,6 +47,7 @@ def test_create_full_planning_application(db): # Add db fixture
     assert PlanningApplication.objects.count() == 1
     # Retrieve the object to check its fields
     retrieved_app = PlanningApplication.objects.get(application_number="TEST002")
+    assert retrieved_app.location == test_location
     assert retrieved_app.application_status == "GRANTED"
     assert retrieved_app.num_residential_units == 5
     assert retrieved_app.received_date == test_date
@@ -55,19 +58,19 @@ def test_create_full_planning_application(db): # Add db fixture
 def setup_points(db):
     """Fixture to create some test points for API tests."""
     PlanningApplication.objects.create(
-        latitude=53.1, longitude=-8.1, application_number="IN_BOUNDS_1",
+        location=Point(-8.1, 53.1, srid=4326), application_number="IN_BOUNDS_1",
         application_status="PENDING", decision="N/A", development_address="Addr 1"
     )
     PlanningApplication.objects.create(
-        latitude=53.15, longitude=-8.15, application_number="IN_BOUNDS_2",
+        location=Point(-8.15, 53.15, srid=4326), application_number="IN_BOUNDS_2",
         application_status="GRANTED", decision="Permitted", development_address="Addr 2"
     )
     PlanningApplication.objects.create(
-        latitude=54.0, longitude=-9.0, application_number="OUT_BOUNDS_NORTH",
+        location=Point(-9.0, 54.0, srid=4326), application_number="OUT_BOUNDS_NORTH",
         application_status="REFUSED", decision="Denied", development_address="Addr 3"
     )
     PlanningApplication.objects.create(
-        latitude=52.0, longitude=-7.0, application_number="OUT_BOUNDS_SOUTH",
+        location=Point(-7.0, 52.0, srid=4326), application_number="OUT_BOUNDS_SOUTH",
         application_status="PENDING", decision="N/A", development_address="Addr 4"
     )
 
@@ -116,10 +119,10 @@ def test_get_points_api_points_in_bounds(client, setup_points):
     app_numbers = {p['ApplicationNumber'] for p in data}
     assert app_numbers == {"IN_BOUNDS_1", "IN_BOUNDS_2"}
 
-    # Verify one point in detail
+    # Verify one point in detail (allow for floating point inaccuracies)
     point1 = next(p for p in data if p['ApplicationNumber'] == 'IN_BOUNDS_1')
-    assert point1['latitude'] == 53.1
-    assert point1['longitude'] == -8.1
+    assert pytest.approx(point1['latitude']) == 53.1
+    assert pytest.approx(point1['longitude']) == -8.1
     assert point1['ApplicationStatus'] == "PENDING"
     assert point1['Decision'] == "N/A"
     assert point1['DevelopmentAddress'] == "Addr 1"
@@ -127,10 +130,11 @@ def test_get_points_api_points_in_bounds(client, setup_points):
 def test_get_points_api_limit(client, db): # Added db fixture here too
     """Tests that the API limits results to 1000."""
     # Create 1005 points within the same bounds
+    base_lat = 53.1
+    base_lon = -8.1
     for i in range(1005):
         PlanningApplication.objects.create(
-            latitude=53.1 + (i * 0.0001), # Slightly different lat
-            longitude=-8.1,
+            location=Point(base_lon, base_lat + (i * 0.00001), srid=4326), # Slightly different lat
             application_number=f"LIMIT_TEST_{i}"
         )
 
@@ -143,14 +147,9 @@ def test_get_points_api_limit(client, db): # Added db fixture here too
 def test_get_points_api_missing_params(client):
     """Tests how the API handles missing bounding box parameters (expects error)."""
     url = reverse('get_points') # No query parameters
-    # Depending on how robust you want the view, this might raise an error
-    # or return a specific HTTP error code (like 400 Bad Request).
-    # Let's assume it raises a ValueError for now when float() fails.
-    with pytest.raises(TypeError): # Or TypeError if None is passed to float()
-         client.get(url)
-    # OR if you add error handling in the view:
-    # response = client.get(url)
-    # assert response.status_code == 400 # Bad Request
+    # The updated view now returns 400 Bad Request for missing params
+    response = client.get(url)
+    assert response.status_code == 400 # Bad Request
 
 # --- URL Tests ---
 

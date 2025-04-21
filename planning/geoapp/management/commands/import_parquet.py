@@ -3,6 +3,7 @@ import logging
 import pandas as pd
 from django.core.management.base import BaseCommand
 from django.db import transaction, models
+from django.contrib.gis.geos import Point
 
 from geoapp.models import PlanningApplication
 
@@ -31,9 +32,28 @@ class Command(BaseCommand):
             date_field_names = {f.name for f in model_fields.values() if isinstance(f, models.DateField)}
 
             self.stdout.write("Processing records and preparing for database insertion...")
+            # Pre-extract lat/lon columns if they exist for efficiency
+            lat_col = record.get('latitude')
+            lon_col = record.get('longitude')
+
             for record in df.to_dict('records'):
                 filtered_record = {}
+                latitude = record.get('latitude')
+                longitude = record.get('longitude')
+                point = None
+
+                # Create Point object if lat/lon are valid
+                if latitude is not None and longitude is not None and pd.notna(latitude) and pd.notna(longitude):
+                    try:
+                        point = Point(float(longitude), float(latitude), srid=4326)
+                    except (ValueError, TypeError):
+                        logger.warning(f"Could not create Point from lon='{longitude}', lat='{latitude}' for record. Setting location to None.")
+
                 for k, v in record.items():
+                    # Skip original lat/lon fields as they are replaced by 'location'
+                    if k in ['latitude', 'longitude']:
+                        continue
+
                     if k in model_fields:
                         field_type = model_fields[k]
 
@@ -78,12 +98,9 @@ class Command(BaseCommand):
                             filtered_record[k] = v
                     # else: key from parquet not in model, ignore
 
-                # Ensure all model fields are present in filtered_record, setting default if needed (though bulk_create handles defaults)
-                # This step might not be strictly necessary if parquet columns match model fields exactly
-                # for field_name in model_fields.keys():
-                #     if field_name not in filtered_record:
-                #         # Handle missing columns if necessary, e.g., set to None or default
-                #         pass # Or set filtered_record[field_name] = None / default
+                # Add the location Point object
+                if 'location' in model_fields:
+                    filtered_record['location'] = point
 
                 applications_to_create.append(PlanningApplication(**filtered_record))
 
