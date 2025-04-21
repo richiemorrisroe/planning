@@ -32,9 +32,6 @@ class Command(BaseCommand):
             date_field_names = {f.name for f in model_fields.values() if isinstance(f, models.DateField)}
 
             self.stdout.write("Processing records and preparing for database insertion...")
-            # Pre-extract lat/lon columns if they exist for efficiency
-            lat_col = record.get('latitude')
-            lon_col = record.get('longitude')
 
             for record in df.to_dict('records'):
                 filtered_record = {}
