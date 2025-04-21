@@ -21,6 +21,7 @@ def get_points(request):
     try:
         bbox = Polygon.from_bbox((west, south, east, north))
         bbox.srid = 4326 # Ensure WGS84
+        print(f"{bbox=}")
     except GEOSException as e:
          return HttpResponseBadRequest(f"Invalid bounding box coordinates: {e}")
 
@@ -37,7 +38,7 @@ def get_points(request):
         'decision',
         'development_address'
     )[:1000] # Apply limit after filtering and annotation
-
+    print(f"{len(points)=}")
     # Convert queryset to list and format output
     formatted_points = []
     for point in points:
