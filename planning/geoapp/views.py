@@ -14,12 +14,15 @@ def get_points(request):
         south = float(request.GET.get('south'))
         east = float(request.GET.get('east'))
         west = float(request.GET.get('west'))
+        
     except (TypeError, ValueError):
         return HttpResponseBadRequest("Missing or invalid bounding box parameters (north, south, east, west).")
 
     # Create a bounding box polygon
     try:
-        bbox = Polygon.from_bbox((south, west, north, east))
+        bbox = Polygon.from_bbox(( west, south,  east, north))
+        print(f"{bbox.area=}")
+        # bbox = Polygon.from_bbox((south, west, north, east))
         bbox.srid = 4326 # Ensure WGS84
         print(f"{bbox=}")
     except GEOSException as e:
