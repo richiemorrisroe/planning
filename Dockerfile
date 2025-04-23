@@ -30,6 +30,7 @@ RUN apt-get update && \
     build-essential \
     libsqlite3-mod-spatialite \
     sqlite3 \
+    dos2unix \
     # Clean up APT cache to save space                                                                                   
     && apt-get clean
     # && rm -rf /var/lib/apt/lists/*                                                                      
@@ -56,8 +57,8 @@ RUN uv sync  --frozen
 COPY ./planning ./planning
 COPY entrypoint.sh /entrypoint.sh
 
-# Make the entrypoint script executable
-RUN chmod +x /entrypoint.sh
+# Make the entrypoint script executable and ensure correct line endings
+RUN chmod +x /entrypoint.sh && dos2unix /entrypoint.sh
 
 # Expose the port the app runs on (Django default is 8000)
 EXPOSE 8000
