@@ -1,3 +1,4 @@
+#!/bin/sh
 echo "Waiting for database to be ready..."
 # In a real setup with an external DB, you might add a wait loop here.
 # For SQLite, this isn't strictly necessary, but good practice.
@@ -17,7 +18,7 @@ echo "Starting Server..."
 # Execute the command passed as arguments to this script (which is the CMD from Dockerfile)
 exec "$@"
 =======
-#!/bin/sh
+
 # Check if the first argument is 'import_parquet'
 if [ "$1" = "import_parquet" ]; then
     echo "Running import_parquet command..."
