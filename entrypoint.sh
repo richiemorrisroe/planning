@@ -1,55 +1,36 @@
+#!/bin/sh
 
-# Check if the first argument is 'import_parquet'
+# Exit immediately if a command exits with a non-zero status.
+set -e
+
+echo "Waiting for database to be ready..."
+# In a real setup with an external DB, you might add a wait loop here.
+# For SQLite, this isn't strictly necessary, but good practice.
+# sleep 2 # Example: wait 2 seconds
+
+echo "Running Database Migrations..."
+# Run migrations directly using uv
+/root/.local/bin/uv run planning/manage.py makemigrations
+/root/.local/bin/uv run planning/manage.py migrate --noinput
+
+echo "Running tests..."
+/root/.local/bin/uv run pytest planning
+echo "Tests finished."
+
+# Check if the first argument passed to the script is 'import_parquet'
 if [ "$1" = "import_parquet" ]; then
     echo "Running import_parquet command..."
-    # Shift the arguments so 'import_parquet' is removed
+    # Shift removes the first argument ('import_parquet') so "$@" contains only its arguments
     shift
     # Execute the import_parquet management command with the remaining arguments
+    # Assumes the command expects the file path as a positional argument
     /root/.local/bin/uv run planning/manage.py import_parquet "$@"
     echo "import_parquet command finished."
+    # Exit after running the command successfully
+    exit 0
 else
-    # Original startup sequence
-    echo "Waiting for database to be ready..."
-    # In a real setup with an external DB, you might add a wait loop here.
-    # For SQLite, this isn't strictly necessary, but good practice.
-
-    echo "Running Database Migrations..."
-    # Run migrations directly with python
-    /root/.local/bin/uv run planning/manage.py makemigrations
-    /root/.local/bin/uv run planning/manage.py migrate --noinput
-
-    echo "Running tests"
-    /root/.local/bin/uv run pytest planning
-
-    echo "Starting Server..."
-    # Execute the command passed as arguments to this script (which is the CMD from Dockerfile)
-    exec "$@"
-fi
-=======
-
-# Check if the first argument is 'import_parquet'
-if [ "$1" = "import_parquet" ]; then
-    echo "Running import_parquet command..."
-    # Shift the arguments so 'import_parquet' is removed
-    shift
-    # Execute the import_parquet management command with the remaining arguments
-    /root/.local/bin/uv run planning/manage.py import_parquet "$@"
-    echo "import_parquet command finished."
-else
-    # Original startup sequence
-    echo "Waiting for database to be ready..."
-    # In a real setup with an external DB, you might add a wait loop here.
-    # For SQLite, this isn't strictly necessary, but good practice.
-
-    echo "Running Database Migrations..."
-    # Run migrations directly with python
-    /root/.local/bin/uv run planning/manage.py makemigrations
-    /root/.local/bin/uv run planning/manage.py migrate --noinput
-
-    echo "Running tests"
-    /root/.local/bin/uv run pytest planning
-
-    echo "Starting Server..."
-    # Execute the command passed as arguments to this script (which is the CMD from Dockerfile)
+    echo "Starting Server (default command)..."
+    # Execute the command passed as arguments to this script
+    # (this will be the CMD from the Dockerfile if no command is provided to `docker run`)
     exec "$@"
 fi
