@@ -38,6 +38,7 @@ def get_points(request):
     ).annotate(
         location_geojson=AsGeoJSON('location')
     ).values(
+        'pk',
         'location_geojson', # Get location as GeoJSON string
         'application_number',
         'application_status',
@@ -68,7 +69,8 @@ def get_points(request):
             'ApplicationNumber': point['application_number'],
             'ApplicationStatus': point['application_status'],
             'Decision': point['decision'],
-            'DevelopmentAddress': point['development_address']
+            'DevelopmentAddress': point['development_address'],
+            'pk' : point['pk']
         })
 
     return JsonResponse(formatted_points, safe=False)
