@@ -1,9 +1,12 @@
-from django.shortcuts import render
-from django.http import JsonResponse, HttpResponseBadRequest
-from django.contrib.gis.geos import Polygon, GEOSException
-from django.contrib.gis.db.models.functions import AsGeoJSON
-from .models import PlanningApplication
 import json # To parse GeoJSON output
+
+from django.contrib.gis.db.models.functions import AsGeoJSON
+from django.contrib.gis.geos import Polygon, GEOSException
+from django.http import JsonResponse, HttpResponseBadRequest
+from django.shortcuts import render
+from django.views.generic import DetailView
+
+from .models import PlanningApplication
 
 def home(request):
     return render(request, 'geoapp/map.html')
@@ -69,5 +72,11 @@ def get_points(request):
         })
 
     return JsonResponse(formatted_points, safe=False)
+
+
+class PlanningApplicationDetailView(DetailView):
+    model = PlanningApplication
+    template_name = 'geoapp/planningapplication_detail.html'
+    context_object_name = 'application' # Optional: Use 'application' instead of 'object' in the template
 
 # Create your views here.

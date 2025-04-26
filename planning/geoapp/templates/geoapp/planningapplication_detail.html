@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Planning Application Details</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; }
+        h1 { color: #333; }
+        .details { margin-top: 20px; }
+        .details dt { font-weight: bold; float: left; width: 200px; clear: left; }
+        .details dd { margin-left: 220px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <h1>Planning Application Details</h1>
+
+    {% if application %}
+    <dl class="details">
+        <dt>Application Number:</dt>
+        <dd>{{ application.application_number }}</dd>
+
+        <dt>Development Address:</dt>
+        <dd>{{ application.development_address|default:"N/A" }}</dd>
+
+        <dt>Application Status:</dt>
+        <dd>{{ application.application_status|default:"N/A" }}</dd>
+
+        <dt>Decision:</dt>
+        <dd>{{ application.decision|default:"N/A" }}</dd>
+
+        <dt>Received Date:</dt>
+        <dd>{{ application.received_date|date:"Y-m-d"|default:"N/A" }}</dd>
+
+        <dt>Decision Date:</dt>
+        <dd>{{ application.decision_date|date:"Y-m-d"|default:"N/A" }}</dd>
+
+        <dt>Applicant:</dt>
+        <dd>{{ application.applicant_forename|default:"" }} {{ application.applicant_surname|default:"" }}</dd>
+
+        <dt>Area of Site (sqm):</dt>
+        <dd>{{ application.area_of_site|default:"N/A" }}</dd>
+
+        <dt>Number of Residential Units:</dt>
+        <dd>{{ application.num_residential_units|default:"N/A" }}</dd>
+
+        <dt>Floor Area (sqm):</dt>
+        <dd>{{ application.floor_area|default:"N/A" }}</dd>
+
+        <dt>Location (Lat, Lon):</dt>
+        <dd>
+            {% if application.location %}
+                {{ application.location.y }}, {{ application.location.x }}
+            {% else %}
+                N/A
+            {% endif %}
+        </dd>
+
+        <dt>Link to Details:</dt>
+        <dd>
+            {% if application.linkappdetails %}
+                <a href="{{ application.linkappdetails }}" target="_blank">View Application</a>
+            {% else %}
+                N/A
+            {% endif %}
+        </dd>
+
+        <!-- Add other fields as needed -->
+
+    </dl>
+    {% else %}
+        <p>Planning application not found.</p>
+    {% endif %}
+
+    <p><a href="{% url 'home' %}">Back to Map</a></p>
+
+</body>
+</html>
