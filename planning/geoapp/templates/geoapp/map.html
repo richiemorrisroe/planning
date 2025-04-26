@@ -45,9 +45,10 @@
                     radius: 3,
                     color: 'red'
                 }).bindPopup(`
-                    <b>Application:</b> ${point.ApplicationNumber}<br>
-                    <b>Status:</b> ${point.ApplicationStatus}<br>
-                    <b>Address:</b> ${point.DevelopmentAddress}
+                    <b>Application:</b> ${point.ApplicationNumber}<br/>
+                    <b>Status:</b> ${point.ApplicationStatus}<br/>
+                    <b>Address:</b> ${point.DevelopmentAddress}<br/>
+                    <a href="/application/${point.pk}/" target="_blank">View Details</a>
                 `);
                 markers.addLayer(marker);
             });
