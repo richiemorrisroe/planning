@@ -11,6 +11,7 @@ class PlanningApplication(models.Model):
     decision = models.CharField(max_length=100, null=True, blank=True)
     development_address = models.TextField(null=True)
     development_postcode = models.TextField(null=True)
+    development_description = models.TextField(null=True)
     itm_easting = models.IntegerField(null=True)
     itm_northing = models.IntegerField(null=True)
     application_type = models.CharField(max_length=10000, null=True)
