@@ -10,7 +10,7 @@ echo "Waiting for database to be ready..."
 
 echo "Running Database Migrations..."
 # Run migrations directly using uv
-/root/.local/bin/uv run planning/manage.py makemigrations
+# /root/.local/bin/uv run planning/manage.py makemigrations
 /root/.local/bin/uv run planning/manage.py migrate --noinput
 
 echo "Running tests..."
