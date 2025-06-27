@@ -8,9 +8,12 @@ echo "Waiting for database to be ready..."
 # For SQLite, this isn't strictly necessary, but good practice.
 # sleep 2 # Example: wait 2 seconds
 
+echo "Creating migrations for model changes..."
+# Create migrations for any model changes
+/root/.local/bin/uv run planning/manage.py makemigrations
+
 echo "Running Database Migrations..."
-# Run migrations directly using uv
-# /root/.local/bin/uv run planning/manage.py makemigrations
+# Apply migrations to update database schema
 /root/.local/bin/uv run planning/manage.py migrate --noinput
 
 echo "Running tests..."
