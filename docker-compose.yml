@@ -15,7 +15,7 @@ services:
 
       # 3. Replicates your second -v flag:
       #    Mounts the local './parquet_data' directory for access within the app.
-      - ./parquet_data:/app/planning/parquet_data
+      - ./parquet_data:/parquet_data
 
       # 4. Mounts the entrypoint script for convenience.
       - ./entrypoint.sh:/entrypoint.sh
