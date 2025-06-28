@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    command: sh -c "/root/.local/bin/uv run python planning/manage.py migrate && /root/.local/bin/uv run python planning/manage.py runserver 0.0.0.0:8000"
+    command: sh -c " /root/.local/bin/uv run python planning/manage.py makemigrations && /root/.local/bin/uv run python planning/manage.py migrate && /root/.local/bin/uv run python planning/manage.py runserver 0.0.0.0:8000"
     volumes:
       # 1. Mounts your local 'planning' source code into the container for live updates.
       - ./planning:/app/planning
