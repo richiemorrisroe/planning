@@ -67,5 +67,5 @@ EXPOSE 8000
 ENTRYPOINT ["/entrypoint.sh"]
 
 # Default command to run when the container starts
-CMD ["/root/.local/bin/uv", "run", "planning/manage.py", "runserver", "0.0.0.0:8000"]
+CMD ["/root/.local/bin/uv", "run", "python", "planning/manage.py", "runserver", "0.0.0.0:8000"]
 

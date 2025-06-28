@@ -8,13 +8,9 @@ echo "Waiting for database to be ready..."
 # For SQLite, this isn't strictly necessary, but good practice.
 # sleep 2 # Example: wait 2 seconds
 
-echo "Creating migrations for model changes..."
-# Create migrations for any model changes
-/root/.local/bin/uv run planning/manage.py makemigrations
-
 echo "Running Database Migrations..."
 # Apply migrations to update database schema
-/root/.local/bin/uv run planning/manage.py migrate --noinput
+/root/.local/bin/uv run python planning/manage.py migrate --noinput
 
 echo "Running tests..."
 # /root/.local/bin/uv run pytest planning
@@ -27,7 +23,7 @@ if [ "$1" = "import_parquet" ]; then
     shift
     # Execute the import_parquet management command with the remaining arguments
     # Assumes the command expects the file path as a positional argument
-    /root/.local/bin/uv run planning/manage.py import_parquet "$@"
+    /root/.local/bin/uv run python planning/manage.py import_parquet "$@"
     echo "import_parquet command finished."
     # Exit after running the command successfully
     exit 0
