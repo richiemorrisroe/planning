@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: /root/.local/bin/uv run python planning/manage.py runserver 0.0.0.0:8000
+    volumes:
+      # 1. Mounts your local 'planning' source code into the container for live updates.
+      - ./planning:/app/planning
+
+      # 2. Replicates your first -v flag:
+      #    Mounts the local './db_data' directory into '/app/planning' in the container.
+      #    NOTE: This seems to overlay your source code. See the note below
+      - ./db_data:/app/planning/db
+
+
+      # 3. Replicates your second -v flag:
+      #    Mounts the local './parquet_data' directory for access within the app.
+      - ./parquet_data:/app/planning/parquet_data
+
+      # 4. Mounts the entrypoint script for convenience.
+      - ./entrypoint.sh:/entrypoint.sh
+    ports:
+      # Maps port 8000 on the host to port 8000 in the container.
+      - "8000:8000"
+    environment:
+      - PYTHONDONTWRITEBYTECODE=1
+      - PYTHONUNBUFFERED=1
+      - UV_LINK_MODE=copy
+      - UV_COMPILE_BYTECODE=1
+      # Explicitly set the SpatiaLite library path for Django.
+      - SPATIALITE_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu/mod_spatialite.so
