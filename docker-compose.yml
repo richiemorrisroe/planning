@@ -9,6 +9,7 @@ services:
     volumes:
       # 1. Mounts your local 'planning' source code into the container for live updates.
       - ./planning:/app/planning
+      - ./geocode:/app/geocode
 
       # 2. Replicates your first -v flag:
       #    Mounts the local './db_data' directory into '/app/planning' in the container.
