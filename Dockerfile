@@ -1,29 +1,29 @@
-# Use an official Python runtime as a parent image                                                                       
-# Choose a version compatible with your pyproject.toml (>=3.12)                                                          
-# Using bookworm which has recent versions of GDAL/SpatiaLite available                                                  
-FROM python:3.12-slim-bookworm                                                                                           
-                                                                                                                         
-# Set environment variables                                                                                              
-# Prevents Python from writing pyc files to disc                                                                         
-ENV PYTHONDONTWRITEBYTECODE 1                                                                                            
-# Ensures Python output is sent straight to terminal without buffering                                                   
-ENV PYTHONUNBUFFERED 1                                                                                                   
-                                                                                                                         
-# Set the working directory in the container                                                                             
-WORKDIR /app                                                                                                             
-                                                                                                                         
-# Install system dependencies required by GDAL and SpatiaLite                                                            
-# - gdal-bin: Provides GDAL command-line utilities                                                                       
-# - libgdal-dev: Provides GDAL development headers and libraries needed for the Python GDAL package                      
-# - libspatialite-dev: Provides SpatiaLite development headers and libraries                                             
-# - libsqlite3-dev: SQLite development headers (sometimes needed by SpatiaLite or other packages)                        
-# We combine update, install, and clean in one RUN layer to reduce image size                                            
-RUN apt-get update && \                                                                                                  
+# Use an official Python runtime as a parent image
+# Choose a version compatible with your pyproject.toml (>=3.12)
+# Using bookworm which has recent versions of GDAL/SpatiaLite available
+FROM python:3.12-slim-bookworm
+
+# Set environment variables
+# Prevents Python from writing pyc files to disc
+ENV PYTHONDONTWRITEBYTECODE 1
+# Ensures Python output is sent straight to terminal without buffering
+ENV PYTHONUNBUFFERED 1
+
+# Set the working directory in the container
+WORKDIR /app
+
+# Install system dependencies required by GDAL and SpatiaLite
+# - gdal-bin: Provides GDAL command-line utilities
+# - libgdal-dev: Provides GDAL development headers and libraries needed for the Python GDAL package
+# - libspatialite-dev: Provides SpatiaLite development headers and libraries
+# - libsqlite3-dev: SQLite development headers (sometimes needed by SpatiaLite or other packages)
+# We combine update, install, and clean in one RUN layer to reduce image size
+RUN apt-get update && \
     apt-get install -y \
-    # --no-install-recommends \                                                                         
-    gdal-bin \                                                                                                           
-    libgdal-dev \                                                                                                        
-    libspatialite-dev \                                                                                                  
+    # --no-install-recommends \
+    gdal-bin \
+    libgdal-dev \
+    libspatialite-dev \
     libsqlite3-dev \
     curl \
     ca-certificates \
@@ -31,9 +31,9 @@ RUN apt-get update && \
     libsqlite3-mod-spatialite \
     sqlite3 \
     dos2unix \
-    # Clean up APT cache to save space                                                                                   
+    # Clean up APT cache to save space
     && apt-get clean
-    # && rm -rf /var/lib/apt/lists/*                                                                      
+    # && rm -rf /var/lib/apt/lists/*
 
 # Download and install uv
 ADD https://astral.sh/uv/install.sh /uv-installer.sh
@@ -51,7 +51,7 @@ ENV UV_COMPILE_BYTECODE=1
 COPY pyproject.toml uv.lock ./
 
 # Install dependencies using uv
-RUN uv sync  --frozen 
+RUN uv sync  --frozen
 
 # Copy the application code into the container
 COPY ./planning ./planning
