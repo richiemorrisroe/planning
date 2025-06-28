@@ -1,4 +1,5 @@
 import json # To parse GeoJSON output
+import requests
 
 from django.contrib.gis.db.models.functions import AsGeoJSON
 from django.contrib.gis.geos import Polygon, GEOSException
@@ -82,3 +83,32 @@ class PlanningApplicationDetailView(DetailView):
     context_object_name = 'application' # Optional: Use 'application' instead of 'object' in the template
 
 # Create your views here.
+
+def geocode_view(request):
+    address = request.GET.get('q')
+    if not address:
+        return JsonResponse({'error': 'No address provided'}, status=400)
+
+    # Use Nominatim API to geocode the address
+    # See usage policy: https://operations.osmfoundation.org/policies/nominatim/
+    url = 'https://nominatim.openstreetmap.org/search'
+    params = {
+        'q': f"{address}, Ireland",  # Bias results to Ireland
+        'format': 'json',
+        'limit': 1
+    }
+    headers = {'User-Agent': 'PlanningApp/1.0'} # Nominatim requires a User-Agent
+
+    try:
+        response = requests.get(url, params=params, headers=headers)
+        response.raise_for_status()
+        data = response.json()
+
+        if data:
+            location = data[0]
+            return JsonResponse({'lat': location['lat'], 'lon': location['lon']})
+        else:
+            return JsonResponse({'error': 'Location not found'}, status=404)
+
+    except requests.exceptions.RequestException:
+        return JsonResponse({'error': 'Geocoding service unavailable'}, status=503)
