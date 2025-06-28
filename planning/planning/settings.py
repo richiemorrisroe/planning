@@ -84,7 +84,7 @@ WSGI_APPLICATION = 'planning.wsgi.application'
 DATABASES = {
     'default': {
         'ENGINE': 'django.contrib.gis.db.backends.spatialite', # Use SpatiaLite backend
-        'NAME': BASE_DIR / "db" / 'db.sqlite3',
+        'NAME': BASE_DIR.parent / "db" / 'db.sqlite3',
     }
 }
 

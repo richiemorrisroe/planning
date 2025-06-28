@@ -8,10 +8,9 @@ services:
       - ./planning:/app/planning
       - ./geocode:/app/geocode
 
-      # 2. Replicates your first -v flag:
-      #    Mounts the local './db_data' directory into '/app/planning' in the container.
-      #    NOTE: This seems to overlay your source code. See the note below
-      - ./db_data:/app/planning/db
+      # 2. Mounts the local './db_data' directory for database persistence.
+      #    This is now separate from the application code directory.
+      - ./db_data:/app/db
 
 
       # 3. Replicates your second -v flag:
