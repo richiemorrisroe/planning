@@ -1,5 +1,6 @@
 import datetime as dt
 
+from django.contrib.auth.models import AbstractUser
 from django.contrib.gis.db import models as gis_models
 from django.db import models
 
@@ -38,3 +39,15 @@ class PlanningApplication(models.Model):
 
 
 # Create your models here.
+
+
+class Person(AbstractUser):
+    email = models.EmailField(unique=True)
+    saved_applications = models.ManyToManyField(
+        'PlanningApplication',
+        blank=True,
+        related_name="saved_by"
+    )
+
+    USERNAME_FIELD = 'email'
+    REQUIRED_FIELDS = ['username'] # username is still required for createsuperuser

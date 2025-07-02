@@ -46,12 +46,59 @@
     </style>
 </head>
 <body>
+    <div id="auth-controls" style="position: absolute; top: 10px; left: 50px; z-index: 1000; background: white; padding: 5px; border-radius: 5px;">
+        {% if user.is_authenticated %}
+            <span>Welcome, {{ user.email }}</span> | 
+            <a href="{% url 'logout' %}">Logout</a>
+        {% else %}
+            <a href="{% url 'login' %}">Login</a> | 
+            <a href="{% url 'signup' %}">Sign Up</a>
+        {% endif %}
+    </div>
+
     <div id="map"></div>
+
     <div id="search-container">
         <input type="text" id="search-input" placeholder="Search for a location...">
         <button id="search-button">Search</button>
     </div>
+
     <script>
+        function getCsrfToken() {
+            const csrfCookie = document.cookie.split(';').find(row => row.trim().startsWith('csrftoken='));
+            return csrfCookie ? csrfCookie.split('=')[1] : '';
+        }
+
+        async function toggleSave(pk, button) {
+            const url = `/api/application/${pk}/toggle_save/`;
+
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': getCsrfToken(),
+                    },
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to save application');
+                }
+
+                const data = await response.json();
+                if (data.status === 'ok') {
+                    // Update button state
+                    button.dataset.saved = data.saved;
+                    button.textContent = data.saved ? 'Unsave' : 'Save';
+                } else {
+                    alert('An error occurred.');
+                }
+            } catch (error) {
+                console.error('Save/Unsave failed:', error);
+                alert('An error occurred while saving.');
+            }
+        }
+
         const map = L.map('map').setView([53.4129, -8.2439], 7);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
         
@@ -97,13 +144,23 @@
         map.on('moveend', async function() {
             const bounds = map.getBounds();
             const url = `/api/points?north=${bounds.getNorth()}&south=${bounds.getSouth()}&east=${bounds.getEast()}&west=${bounds.getWest()}`;
-            console.log(url)
             const response = await fetch(url);
             const data = await response.json();
-            console.log(Object.keys(data).length)
             
             markers.clearLayers();
             data.forEach(point => {
+                const saveButtonHtml = `
+                    {% if user.is_authenticated %}
+                        <button 
+                            class="save-btn" 
+                            onclick="toggleSave(${point.pk}, this)"
+                            data-pk="${point.pk}" 
+                            data-saved="${point.is_saved}">
+                            ${point.is_saved ? 'Unsave' : 'Save'}
+                        </button>
+                    {% endif %}
+                `;
+
                 const marker = L.circleMarker([point.latitude, point.longitude], {
                     radius: 3,
                     color: 'red'
@@ -112,14 +169,16 @@
                     <b>Status:</b> ${point.ApplicationStatus}<br/>
                     <b>Address:</b> ${point.DevelopmentAddress}<br/>
                     <a href="/application/${point.pk}/" target="_blank">View Details</a>
+                    ${saveButtonHtml}
                 `);
                 markers.addLayer(marker);
             });
         });
 
-        // Add this to ensure the map updates when container size changes
+        // Add this to ensure the map updates when container size changes and to trigger initial load
         setTimeout(() => {
             map.invalidateSize();
+            map.fire('moveend'); 
         }, 100);
 
         // Also update on window resize

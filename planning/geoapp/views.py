@@ -1,13 +1,29 @@
 import json # To parse GeoJSON output
 import requests
 
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
 from django.contrib.gis.db.models.functions import AsGeoJSON
 from django.contrib.gis.geos import Polygon, GEOSException
 from django.http import JsonResponse, HttpResponseBadRequest
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
 from django.views.generic import DetailView
 
+from .forms import SignUpForm
 from .models import PlanningApplication
+
+def signup(request):
+    if request.method == 'POST':
+        form = SignUpForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            return redirect('home')
+    else:
+        form = SignUpForm()
+    return render(request, 'registration/signup.html', {'form': form})
+
 
 def home(request):
     return render(request, 'geoapp/map.html')
@@ -25,15 +41,10 @@ def get_points(request):
     # Create a bounding box polygon
     try:
         bbox = Polygon.from_bbox(( west, south,  east, north))
-        print(f"{bbox.area=}")
-        # bbox = Polygon.from_bbox((south, west, north, east))
         bbox.srid = 4326 # Ensure WGS84
-        print(f"{bbox=}")
     except GEOSException as e:
          return HttpResponseBadRequest(f"Invalid bounding box coordinates: {e}")
 
-    # Filter points within the bounding box using spatial lookup
-    # Use AsGeoJSON to simplify serialization later
     points = PlanningApplication.objects.filter(
         location__within=bbox
     ).annotate(
@@ -45,9 +56,12 @@ def get_points(request):
         'application_status',
         'decision',
         'development_address'
-    )[:1000] # Apply limit after filtering and annotation
-    print(f"{len(points)=}")
-    # Convert queryset to list and format output
+    )[:1000]
+
+    saved_pks = []
+    if request.user.is_authenticated:
+        saved_pks = set(request.user.saved_applications.values_list('pk', flat=True))
+
     formatted_points = []
     for point in points:
         try:
@@ -56,12 +70,9 @@ def get_points(request):
             coordinates = geojson_data.get('coordinates')
             if coordinates and len(coordinates) == 2:
                 longitude, latitude = coordinates # GeoJSON is [lon, lat]
-                print(f"{longitude=}, {latitude=}")
             else:
-                # Skip points with invalid GeoJSON or coordinates
                 continue
         except (json.JSONDecodeError, TypeError):
-             # Skip points where GeoJSON parsing fails
             continue
 
         formatted_points.append({
@@ -71,10 +82,31 @@ def get_points(request):
             'ApplicationStatus': point['application_status'],
             'Decision': point['decision'],
             'DevelopmentAddress': point['development_address'],
-            'pk' : point['pk']
+            'pk' : point['pk'],
+            'is_saved': point['pk'] in saved_pks
         })
 
     return JsonResponse(formatted_points, safe=False)
+
+
+@login_required
+@require_POST
+def toggle_save_application(request, pk):
+    try:
+        application = PlanningApplication.objects.get(pk=pk)
+        user = request.user
+        
+        if application in user.saved_applications.all():
+            user.saved_applications.remove(application)
+            saved = False
+        else:
+            user.saved_applications.add(application)
+            saved = True
+            
+        return JsonResponse({'status': 'ok', 'saved': saved})
+
+    except PlanningApplication.DoesNotExist:
+        return JsonResponse({'status': 'error', 'message': 'Application not found'}, status=404)
 
 
 class PlanningApplicationDetailView(DetailView):
