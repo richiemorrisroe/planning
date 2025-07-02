@@ -31,9 +31,9 @@ ALLOWED_HOSTS = []
 # Application definition
 INSTALLED_APPS = [
     'geoapp.apps.GeoappConfig',
-    'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
+    'django.contrib.admin',
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
