@@ -23,6 +23,7 @@ services:
       # Maps port 8000 on the host to port 8000 in the container.
       - "8000:8000"
     environment:
+      - PYTHONPATH=/app/planning
       - PYTHONDONTWRITEBYTECODE=1
       - PYTHONUNBUFFERED=1
       - UV_LINK_MODE=copy
