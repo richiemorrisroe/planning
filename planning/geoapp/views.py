@@ -1,13 +1,15 @@
 import json # To parse GeoJSON output
 import requests
 
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
 from django.contrib.gis.db.models.functions import AsGeoJSON
 from django.contrib.gis.geos import Polygon, GEOSException
 from django.http import JsonResponse, HttpResponseBadRequest
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.views.generic import DetailView
 
-from .models import PlanningApplication
+from .models import PlanningApplication, User
 
 def home(request):
     return render(request, 'geoapp/map.html')
@@ -83,6 +85,76 @@ class PlanningApplicationDetailView(DetailView):
     context_object_name = 'application' # Optional: Use 'application' instead of 'object' in the template
 
 # Create your views here.
+
+def register_view(request):
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({'error': 'Invalid JSON'}, status=400)
+        email = data.get('email')
+        password = data.get('password')
+        if not email or not password:
+            return JsonResponse({'error': 'Email and password are required.'}, status=400)
+        
+        if User.objects.filter(email=email).exists():
+            return JsonResponse({'error': 'User with this email already exists.'}, status=400)
+        
+        User.objects.create_user(email=email, password=password)
+        return JsonResponse({'status': 'ok', 'message': 'User created successfully.'}, status=201)
+        
+    return HttpResponseBadRequest("Only POST method is allowed.")
+
+
+def login_view(request):
+    if request.method == 'POST':
+        try:
+            data = json.loads(request.body)
+        except json.JSONDecodeError:
+            return JsonResponse({'error': 'Invalid JSON'}, status=400)
+        email = data.get('email')
+        password = data.get('password')
+        user = authenticate(request, username=email, password=password)
+        if user is not None:
+            login(request, user)
+            return JsonResponse({'status': 'ok', 'message': 'Logged in successfully.'})
+        else:
+            return JsonResponse({'error': 'Invalid credentials.'}, status=401)
+    return HttpResponseBadRequest("Only POST method is allowed.")
+
+
+def logout_view(request):
+    if request.method == 'POST':
+        logout(request)
+        return JsonResponse({'status': 'ok', 'message': 'Logged out successfully.'})
+    return HttpResponseBadRequest("Only POST method is allowed.")
+
+
+@login_required
+def save_application_view(request, pk):
+    if request.method == 'POST':
+        application = get_object_or_404(PlanningApplication, pk=pk)
+        
+        if application in request.user.saved_applications.all():
+            request.user.saved_applications.remove(application)
+            return JsonResponse({'status': 'unsaved', 'application_id': pk})
+        else:
+            request.user.saved_applications.add(application)
+            return JsonResponse({'status': 'saved', 'application_id': pk})
+            
+    return HttpResponseBadRequest("Only POST method is allowed.")
+
+
+@login_required
+def list_saved_applications_view(request):
+    saved_applications = request.user.saved_applications.all()
+    data = [{
+        'pk': app.pk,
+        'application_number': app.application_number,
+        'development_address': app.development_address
+    } for app in saved_applications]
+    return JsonResponse(data, safe=False)
+
 
 def geocode_view(request):
     address = request.GET.get('q')
