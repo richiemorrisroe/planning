@@ -3,12 +3,13 @@ import requests
 
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.gis.db.models.functions import AsGeoJSON
 from django.contrib.gis.geos import GEOSException, Polygon
 from django.db.models import Exists, OuterRef
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.generic import DetailView
+from django.views.generic import DetailView, ListView
 
 from .forms import SignUpForm
 from .models import PlanningApplication
@@ -112,6 +113,15 @@ def signup_view(request):
     else:
         form = SignUpForm()
     return render(request, 'geoapp/signup.html', {'form': form})
+
+
+class SavedApplicationsListView(LoginRequiredMixin, ListView):
+    model = PlanningApplication
+    template_name = 'geoapp/saved_applications.html'
+    context_object_name = 'applications'
+
+    def get_queryset(self):
+        return self.request.user.saved_applications.all()
 
 
 class PlanningApplicationDetailView(DetailView):

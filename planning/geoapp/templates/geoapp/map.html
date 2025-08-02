@@ -67,7 +67,8 @@
 <body>
     <div id="user-container">
         {% if user.is_authenticated %}
-            Welcome, {{ user.username }}!
+            Welcome, {{ user.username }}! |
+            <a href="{% url 'saved_applications' %}">Saved Applications</a> |
             <form method="post" action="{% url 'logout' %}" style="display: inline;">
                 {% csrf_token %}
                 <button type="submit" class="link-button">Logout</button>

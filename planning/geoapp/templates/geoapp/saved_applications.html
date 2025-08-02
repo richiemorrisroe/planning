@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Saved Applications</title>
+    <style>
+        body { font-family: sans-serif; margin: 2em; }
+        h1 { margin-bottom: 1em; }
+        ul { list-style: none; padding: 0; }
+        li { margin-bottom: 1em; border: 1px solid #ccc; padding: 1em; border-radius: 5px; }
+        a { text-decoration: none; color: #007bff; }
+        a:hover { text-decoration: underline; }
+        .back-link { display: inline-block; margin-top: 2em; }
+    </style>
+</head>
+<body>
+    <h1>Your Saved Applications</h1>
+    {% if applications %}
+        <ul>
+            {% for app in applications %}
+                <li>
+                    <strong>Application Number:</strong> {{ app.application_number }}<br>
+                    <strong>Address:</strong> {{ app.development_address }}<br>
+                    <a href="{% url 'application_detail' pk=app.pk %}">View Details</a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>You have not saved any applications yet.</p>
+    {% endif %}
+    <a href="{% url 'home' %}" class="back-link">Back to Map</a>
+</body>
+</html>
