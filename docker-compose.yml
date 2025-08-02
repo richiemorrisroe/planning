@@ -32,7 +32,7 @@ services:
       db:
         condition: service_healthy
   db:
-    image: postgis/postgis:16-3.4
+    image: postgis/postgis:16-3.4-alpine
     platform: linux/arm64
     volumes:
       - postgres_data:/var/lib/postgresql/data/
