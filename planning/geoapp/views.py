@@ -4,9 +4,11 @@ import requests
 from django.contrib.gis.db.models.functions import AsGeoJSON
 from django.contrib.gis.geos import Polygon, GEOSException
 from django.http import JsonResponse, HttpResponseBadRequest
-from django.shortcuts import render
+from django.shortcuts import render, redirect
+from django.contrib.auth import login
 from django.views.generic import DetailView
 
+from .forms import SignUpForm
 from .models import PlanningApplication
 
 def home(request):
@@ -75,6 +77,18 @@ def get_points(request):
         })
 
     return JsonResponse(formatted_points, safe=False)
+
+
+def signup_view(request):
+    if request.method == 'POST':
+        form = SignUpForm(request.POST)
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            return redirect('home')
+    else:
+        form = SignUpForm()
+    return render(request, 'geoapp/signup.html', {'form': form})
 
 
 class PlanningApplicationDetailView(DetailView):

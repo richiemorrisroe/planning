@@ -43,9 +43,28 @@
                 cursor: pointer;
                 border-radius: 0 3px 3px 0;
             }
+            #user-container {
+                position: absolute;
+                top: 10px;
+                left: 50px; /* Adjusted to not overlap with zoom controls */
+                z-index: 1000;
+                background: white;
+                padding: 5px 10px;
+                border-radius: 5px;
+                box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+            }
     </style>
 </head>
 <body>
+    <div id="user-container">
+        {% if user.is_authenticated %}
+            Welcome, {{ user.username }}!
+            <a href="{% url 'logout' %}">Logout</a>
+        {% else %}
+            <a href="{% url 'login' %}">Login</a> |
+            <a href="{% url 'signup' %}">Sign Up</a>
+        {% endif %}
+    </div>
     <div id="map"></div>
     <div id="search-container">
         <input type="text" id="search-input" placeholder="Search for a location...">
