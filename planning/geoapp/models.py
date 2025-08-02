@@ -1,5 +1,6 @@
 import datetime as dt
 
+from django.conf import settings
 from django.contrib.gis.db import models as gis_models
 from django.db import models
 
@@ -34,6 +35,9 @@ class PlanningApplication(models.Model):
     fi_rec_date = models.DateField(null=True, default=dt.date(year=1970, month=1, day=1))
     linkappdetails = models.CharField(null=True, max_length=400)
     one_off_kpi = models.CharField(null=True, max_length=10)
+    saved_by = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, related_name="saved_applications", blank=True
+    )
 
 
 

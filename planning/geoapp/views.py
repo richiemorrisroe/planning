@@ -1,11 +1,13 @@
-import json # To parse GeoJSON output
+import json  # To parse GeoJSON output
 import requests
 
-from django.contrib.gis.db.models.functions import AsGeoJSON
-from django.contrib.gis.geos import Polygon, GEOSException
-from django.http import JsonResponse, HttpResponseBadRequest
-from django.shortcuts import render, redirect
 from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.contrib.gis.db.models.functions import AsGeoJSON
+from django.contrib.gis.geos import GEOSException, Polygon
+from django.db.models import Exists, OuterRef
+from django.http import HttpResponseBadRequest, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import DetailView
 
 from .forms import SignUpForm
@@ -35,52 +37,73 @@ def get_points(request):
          return HttpResponseBadRequest(f"Invalid bounding box coordinates: {e}")
 
     # Filter points within the bounding box using spatial lookup
+    points_qs = PlanningApplication.objects.filter(location__within=bbox)
+
+    # Annotate if the user has saved the application
+    value_fields = [
+        "pk", "location_geojson", "application_number", "application_status",
+        "decision", "development_address",
+    ]
+    if request.user.is_authenticated:
+        saved_subquery = request.user.saved_applications.filter(pk=OuterRef("pk"))
+        points_qs = points_qs.annotate(is_saved=Exists(saved_subquery))
+        value_fields.append("is_saved")
+
     # Use AsGeoJSON to simplify serialization later
-    points = PlanningApplication.objects.filter(
-        location__within=bbox
-    ).annotate(
-        location_geojson=AsGeoJSON('location')
-    ).values(
-        'pk',
-        'location_geojson', # Get location as GeoJSON string
-        'application_number',
-        'application_status',
-        'decision',
-        'development_address'
-    )[:1000] # Apply limit after filtering and annotation
+    points_qs = points_qs.annotate(location_geojson=AsGeoJSON("location"))
+
+    points = points_qs.values(*value_fields)[:1000]
+
     print(f"{len(points)=}")
     # Convert queryset to list and format output
     formatted_points = []
     for point in points:
         try:
             # Parse the GeoJSON string to extract coordinates
-            geojson_data = json.loads(point['location_geojson'])
-            coordinates = geojson_data.get('coordinates')
+            geojson_data = json.loads(point["location_geojson"])
+            coordinates = geojson_data.get("coordinates")
             if coordinates and len(coordinates) == 2:
-                longitude, latitude = coordinates # GeoJSON is [lon, lat]
+                longitude, latitude = coordinates  # GeoJSON is [lon, lat]
                 print(f"{longitude=}, {latitude=}")
             else:
                 # Skip points with invalid GeoJSON or coordinates
                 continue
         except (json.JSONDecodeError, TypeError):
-             # Skip points where GeoJSON parsing fails
+            # Skip points where GeoJSON parsing fails
             continue
 
-        formatted_points.append({
-            'latitude': latitude,
-            'longitude': longitude,
-            'ApplicationNumber': point['application_number'],
-            'ApplicationStatus': point['application_status'],
-            'Decision': point['decision'],
-            'DevelopmentAddress': point['development_address'],
-            'pk' : point['pk']
-        })
+        formatted_points.append(
+            {
+                "latitude": latitude,
+                "longitude": longitude,
+                "ApplicationNumber": point["application_number"],
+                "ApplicationStatus": point["application_status"],
+                "Decision": point["decision"],
+                "DevelopmentAddress": point["development_address"],
+                "pk": point["pk"],
+                "is_saved": point.get("is_saved", False),
+            }
+        )
 
     return JsonResponse(formatted_points, safe=False)
 
 
+@login_required
+def toggle_save_application(request, pk):
+    application = get_object_or_404(PlanningApplication, pk=pk)
+    if request.method == "POST":
+        if application in request.user.saved_applications.all():
+            request.user.saved_applications.remove(application)
+            saved = False
+        else:
+            request.user.saved_applications.add(application)
+            saved = True
+        return JsonResponse({"status": "ok", "saved": saved})
+    return HttpResponseBadRequest("Only POST method is allowed.")
+
+
 def signup_view(request):
-    if request.method == 'POST':
+    if request.method == "POST":
         form = SignUpForm(request.POST)
         if form.is_valid():
             user = form.save()

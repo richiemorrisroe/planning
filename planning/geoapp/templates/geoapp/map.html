@@ -83,6 +83,46 @@
         <button id="search-button">Search</button>
     </div>
     <script>
+        const isAuthenticated = {{ user.is_authenticated|yesno:"true,false" }};
+
+        function getCookie(name) {
+            let cookieValue = null;
+            if (document.cookie && document.cookie !== '') {
+                const cookies = document.cookie.split(';');
+                for (let i = 0; i < cookies.length; i++) {
+                    const cookie = cookies[i].trim();
+                    if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                        cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                        break;
+                    }
+                }
+            }
+            return cookieValue;
+        }
+        const csrftoken = getCookie('csrftoken');
+
+        async function toggleSave(pk, button) {
+            const url = `/api/save_application/${pk}/`;
+            try {
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': csrftoken,
+                    },
+                });
+                const data = await response.json();
+                if (response.ok && data.status === 'ok') {
+                    button.textContent = data.saved ? 'Unsave' : 'Save';
+                } else {
+                    alert('Failed to save application.');
+                }
+            } catch (error) {
+                console.error('Save failed:', error);
+                alert('An error occurred while saving.');
+            }
+        }
+
         const map = L.map('map').setView([53.4129, -8.2439], 7);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
         
@@ -135,15 +175,22 @@
             
             markers.clearLayers();
             data.forEach(point => {
-                const marker = L.circleMarker([point.latitude, point.longitude], {
-                    radius: 3,
-                    color: 'red'
-                }).bindPopup(`
+                let popupContent = `
                     <b>Application:</b> ${point.ApplicationNumber}<br/>
                     <b>Status:</b> ${point.ApplicationStatus}<br/>
                     <b>Address:</b> ${point.DevelopmentAddress}<br/>
                     <a href="/application/${point.pk}/" target="_blank">View Details</a>
-                `);
+                `;
+
+                if (isAuthenticated) {
+                    const buttonText = point.is_saved ? 'Unsave' : 'Save';
+                    popupContent += `<br/><button onclick="toggleSave(${point.pk}, this)">${buttonText}</button>`;
+                }
+
+                const marker = L.circleMarker([point.latitude, point.longitude], {
+                    radius: 3,
+                    color: 'red'
+                }).bindPopup(popupContent);
                 markers.addLayer(marker);
             });
         });
