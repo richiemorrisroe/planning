@@ -15,21 +15,17 @@ WORKDIR /app
 # Install system dependencies required by GDAL and SpatiaLite
 # - gdal-bin: Provides GDAL command-line utilities
 # - libgdal-dev: Provides GDAL development headers and libraries needed for the Python GDAL package
-# - libspatialite-dev: Provides SpatiaLite development headers and libraries
-# - libsqlite3-dev: SQLite development headers (sometimes needed by SpatiaLite or other packages)
+# - postgresql-client: Provides the psql command-line tool and other client utilities for PostgreSQL.
 # We combine update, install, and clean in one RUN layer to reduce image size
 RUN apt-get update && \
     apt-get install -y \
     # --no-install-recommends \
     gdal-bin \
     libgdal-dev \
-    libspatialite-dev \
-    libsqlite3-dev \
+    postgresql-client \
     curl \
     ca-certificates \
     build-essential \
-    libsqlite3-mod-spatialite \
-    sqlite3 \
     dos2unix \
     # Clean up APT cache to save space
     && apt-get clean

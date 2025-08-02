@@ -15,6 +15,7 @@ dependencies = [
     "pytest-django>=4.11.1",
     "gdal~=3.6.2", # Constrain GDAL to match libgdal-dev from bookworm
     "requests>=2.32.0",
+    "psycopg2-binary>=2.9.9",
 ]
 
 [dependency-groups]
