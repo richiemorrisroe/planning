@@ -1,0 +1,24 @@
+Hi {{ user.username }},
+
+A planning application you saved has been updated: {{ application.application_number }}.
+
+The following fields have changed:
+{% for change in changed_fields %}
+- {{ change.name }}: was '{{ change.old|default:"N/A" }}', is now '{{ change.new|default:"N/A" }}'
+{% endfor %}
+
+Here are the full, updated details:
+---
+Application Number: {{ application.application_number }}
+Address: {{ application.development_address }}
+Description: {{ application.development_description|default:"N/A" }}
+Status: {{ application.application_status|default:"N/A" }}
+Decision: {{ application.decision|default:"N/A" }}
+Received Date: {{ application.received_date|date:"d M Y"|default:"N/A" }}
+Decision Date: {{ application.decision_date|date:"d M Y"|default:"N/A" }}
+Applicant: {{ application.applicant_forename }} {{ application.applicant_surname }}
+Floor Area: {{ application.floor_area|default:"N/A" }} sqm
+Residential Units: {{ application.num_residential_units|default:"N/A" }}
+{% if application.linkappdetails %}More Info: {{ application.linkappdetails }}{% endif %}
+
+Thank you.
