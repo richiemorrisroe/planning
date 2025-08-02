@@ -8,12 +8,7 @@ services:
       - ./planning:/app/planning
       - ./geocode:/app/geocode
 
-      # 2. Mounts the local './db_data' directory for database persistence.
-      #    This is now separate from the application code directory.
-      - ./db_data:/app/db
-
-
-      # 3. Replicates your second -v flag:
+      # 2. Replicates your second -v flag:
       #    Mounts the local './parquet_data' directory for access within the app.
       - ./parquet_data:/parquet_data
 
@@ -28,5 +23,21 @@ services:
       - PYTHONUNBUFFERED=1
       - UV_LINK_MODE=copy
       - UV_COMPILE_BYTECODE=1
-      # Explicitly set the SpatiaLite library path for Django.
-      - SPATIALITE_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu/mod_spatialite.so
+      - DB_NAME=planning
+      - DB_USER=user
+      - DB_PASS=password
+      - DB_HOST=db
+      - DB_PORT=5432
+    depends_on:
+      - db
+  db:
+    image: postgis/postgis:16-3.4
+    volumes:
+      - postgres_data:/var/lib/postgresql/data/
+    environment:
+      - POSTGRES_DB=planning
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=password
+
+volumes:
+  postgres_data:
