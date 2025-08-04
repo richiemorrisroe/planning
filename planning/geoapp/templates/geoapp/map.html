@@ -55,8 +55,8 @@
             <button id="search-button" class="btn btn-primary">Search</button>
         </div>
     </div>
+    {{ home_location|json_script:"home-location-data" }}
     <script>
-        {{ home_location|json_script:"home-location-data" }}
         const isAuthenticated = {{ user.is_authenticated|yesno:"true,false" }};
 
         function getCookie(name) {
