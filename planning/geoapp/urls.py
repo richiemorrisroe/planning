@@ -11,6 +11,8 @@ urlpatterns = [
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
     path('api/points', views.get_points, name='get_points'),
     path('api/geocode/', views.geocode_view, name='geocode'),
+    path('api/set_home_location/', views.set_home_location, name='set_home_location'),
+    path('api/get_nearby_applications/', views.get_nearby_applications, name='get_nearby_applications'),
     path('api/save_application/<int:pk>/', views.toggle_save_application, name='save_application'),
     path('application/<int:pk>/', views.PlanningApplicationDetailView.as_view(), name='application_detail'),
 ]

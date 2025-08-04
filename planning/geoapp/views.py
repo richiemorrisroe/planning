@@ -5,17 +5,26 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.gis.db.models.functions import AsGeoJSON
-from django.contrib.gis.geos import GEOSException, Polygon
+from django.contrib.gis.geos import GEOSException, Point, Polygon
+from django.contrib.gis.measure import D
 from django.db.models import Exists, OuterRef
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.generic import DetailView, ListView
 
 from .forms import SignUpForm
-from .models import PlanningApplication
+from .models import PlanningApplication, UserProfile
 
 def home(request):
-    return render(request, 'geoapp/map.html')
+    context = {}
+    if request.user.is_authenticated and hasattr(request.user, 'profile'):
+        profile = request.user.profile
+        if profile.home_location:
+            context['home_location'] = {
+                'lat': profile.home_location.y,
+                'lon': profile.home_location.x,
+            }
+    return render(request, 'geoapp/map.html', context)
 
 def get_points(request):
     try:
@@ -71,6 +80,81 @@ def get_points(request):
                 continue
         except (json.JSONDecodeError, TypeError):
             # Skip points where GeoJSON parsing fails
+            continue
+
+        formatted_points.append(
+            {
+                "latitude": latitude,
+                "longitude": longitude,
+                "ApplicationNumber": point["application_number"],
+                "ApplicationStatus": point["application_status"],
+                "Decision": point["decision"],
+                "DevelopmentAddress": point["development_address"],
+                "pk": point["pk"],
+                "is_saved": point.get("is_saved", False),
+            }
+        )
+
+    return JsonResponse(formatted_points, safe=False)
+
+
+@login_required
+def set_home_location(request):
+    if request.method == "POST":
+        data = json.loads(request.body)
+        lat = data.get('lat')
+        lon = data.get('lon')
+
+        if lat is None or lon is None:
+            return HttpResponseBadRequest("Missing lat/lon.")
+
+        profile, created = UserProfile.objects.get_or_create(user=request.user)
+        profile.home_location = Point(lon, lat, srid=4326)
+        profile.save()
+
+        return JsonResponse({"status": "ok", "message": "Home location saved."})
+    return HttpResponseBadRequest("Only POST method is allowed.")
+
+
+@login_required
+def get_nearby_applications(request):
+    try:
+        profile = request.user.profile
+        if not profile.home_location:
+            return JsonResponse({'error': 'Home location not set.'}, status=400)
+    except UserProfile.DoesNotExist:
+        return JsonResponse({'error': 'Home location not set.'}, status=400)
+
+    home_point = profile.home_location
+    radius_km = 1
+
+    points_qs = PlanningApplication.objects.filter(
+        location__distance_lte=(home_point, D(km=radius_km))
+    )
+
+    # Annotate and serialize... similar to get_points
+    value_fields = [
+        "pk", "location_geojson", "application_number", "application_status",
+        "decision", "development_address",
+    ]
+    if request.user.is_authenticated:
+        saved_subquery = request.user.saved_applications.filter(pk=OuterRef("pk"))
+        points_qs = points_qs.annotate(is_saved=Exists(saved_subquery))
+        value_fields.append("is_saved")
+
+    points_qs = points_qs.annotate(location_geojson=AsGeoJSON("location"))
+    points = points_qs.values(*value_fields)
+
+    formatted_points = []
+    for point in points:
+        try:
+            geojson_data = json.loads(point["location_geojson"])
+            coordinates = geojson_data.get("coordinates")
+            if coordinates and len(coordinates) == 2:
+                longitude, latitude = coordinates
+            else:
+                continue
+        except (json.JSONDecodeError, TypeError):
             continue
 
         formatted_points.append(

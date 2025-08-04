@@ -85,4 +85,9 @@ class PlanningApplication(models.Model):
                         send_mail(subject, body, None, [user.email])
 
 
+class UserProfile(models.Model):
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='profile')
+    home_location = gis_models.PointField(srid=4326, null=True, blank=True)
+
+
 # Create your models here.

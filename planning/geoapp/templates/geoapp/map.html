@@ -37,6 +37,8 @@
         {% if user.is_authenticated %}
             <span class="navbar-text">Welcome, {{ user.username }}!</span> |
             <a href="{% url 'saved_applications' %}" class="btn btn-link p-0">Saved Applications</a> |
+            <button id="set-home-btn" class="btn btn-link p-0">Set Home</button> |
+            <button id="find-nearby-btn" class="btn btn-link p-0">Find Nearby</button> |
             <form method="post" action="{% url 'logout' %}" style="display: inline;">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-link p-0">Logout</button>
@@ -54,6 +56,7 @@
         </div>
     </div>
     <script>
+        {{ home_location|json_script:"home-location-data" }}
         const isAuthenticated = {{ user.is_authenticated|yesno:"true,false" }};
 
         function getCookie(name) {
@@ -103,6 +106,93 @@
 
         const map = L.map('map').setView([53.4129, -8.2439], 7);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        const setHomeBtn = document.getElementById('set-home-btn');
+        const findNearbyBtn = document.getElementById('find-nearby-btn');
+        let homeMarker = null;
+        let homeCircle = null;
+        let homeLocation = null;
+        
+        if (isAuthenticated) {
+            try {
+                homeLocation = JSON.parse(document.getElementById('home-location-data').textContent);
+            } catch (e) {
+                homeLocation = null;
+            }
+        
+            if (homeLocation) {
+                homeMarker = L.marker([homeLocation.lat, homeLocation.lon]).addTo(map).bindPopup('Your home location');
+            }
+
+            if (setHomeBtn) {
+                setHomeBtn.addEventListener('click', () => {
+                    alert('Click on the map to set your home location.');
+                    map.getContainer().style.cursor = 'crosshair';
+                    map.once('click', async (e) => {
+                        map.getContainer().style.cursor = '';
+                        const { lat, lng } = e.latlng;
+        
+                        try {
+                            const response = await fetch('/api/set_home_location/', {
+                                method: 'POST',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'X-CSRFToken': csrftoken,
+                                },
+                                body: JSON.stringify({ lat: lat, lon: lng }),
+                            });
+        
+                            if (response.ok) {
+                                if (homeMarker) {
+                                    map.removeLayer(homeMarker);
+                                }
+                                homeLocation = { lat: lat, lon: lng };
+                                homeMarker = L.marker([lat, lng]).addTo(map).bindPopup('Your home location').openPopup();
+                                alert('Home location saved!');
+                            } else {
+                                alert('Failed to save home location.');
+                            }
+                        } catch (error) {
+                            console.error('Set home location failed:', error);
+                            alert('An error occurred.');
+                        }
+                    });
+                });
+            }
+            
+            if (findNearbyBtn) {
+                findNearbyBtn.addEventListener('click', async () => {
+                    if (!homeLocation) {
+                        alert('Please set your home location first.');
+                        return;
+                    }
+                    try {
+                        const response = await fetch('/api/get_nearby_applications/');
+                        const data = await response.json();
+            
+                        if (response.ok) {
+                            if (homeCircle) {
+                                map.removeLayer(homeCircle);
+                            }
+            
+                            homeCircle = L.circle([homeLocation.lat, homeLocation.lon], {radius: 1000}).addTo(map);
+                            map.fitBounds(homeCircle.getBounds());
+
+                            drawApplicationPoints(data, 'blue');
+            
+                            if (data.length === 0) {
+                                alert('No applications found within 1km of your home location.');
+                            }
+                        } else {
+                            alert(`Error: ${data.error}`);
+                        }
+                    } catch (error) {
+                        console.error('Find nearby failed:', error);
+                        alert('An error occurred.');
+                    }
+                });
+            }
+        }
         
         const searchInput = document.getElementById('search-input');
         const searchButton = document.getElementById('search-button');
@@ -143,16 +233,9 @@
             maxClusterRadius: 50
         }).addTo(map);
         
-        map.on('moveend', async function() {
-            const bounds = map.getBounds();
-            const url = `/api/points?north=${bounds.getNorth()}&south=${bounds.getSouth()}&east=${bounds.getEast()}&west=${bounds.getWest()}`;
-            console.log(url)
-            const response = await fetch(url);
-            const data = await response.json();
-            console.log(Object.keys(data).length)
-            
+        function drawApplicationPoints(points, color = 'red') {
             markers.clearLayers();
-            data.forEach(point => {
+            points.forEach(point => {
                 let popupContent = `
                     <strong>Application:</strong> ${point.ApplicationNumber}<br/>
                     <strong>Status:</strong> ${point.ApplicationStatus}<br/>
@@ -168,10 +251,21 @@
 
                 const marker = L.circleMarker([point.latitude, point.longitude], {
                     radius: 3,
-                    color: 'red'
+                    color: color
                 }).bindPopup(popupContent);
                 markers.addLayer(marker);
             });
+        }
+
+        map.on('moveend', async function() {
+            const bounds = map.getBounds();
+            const url = `/api/points?north=${bounds.getNorth()}&south=${bounds.getSouth()}&east=${bounds.getEast()}&west=${bounds.getWest()}`;
+            console.log(url)
+            const response = await fetch(url);
+            const data = await response.json();
+            console.log(Object.keys(data).length)
+            
+            drawApplicationPoints(data);
         });
 
         // Add this to ensure the map updates when container size changes
