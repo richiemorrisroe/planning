@@ -62,7 +62,8 @@ def get_points(request):
     # Use AsGeoJSON to simplify serialization later
     points_qs = points_qs.annotate(location_geojson=AsGeoJSON("location"))
 
-    points = points_qs.values(*value_fields)[:1000]
+    # points = points_qs.values(*value_fields)[:1000]
+    points = points_qs.values(*value_fields)
 
     print(f"{len(points)=}")
     # Convert queryset to list and format output
