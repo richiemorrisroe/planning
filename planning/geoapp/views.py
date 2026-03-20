@@ -39,10 +39,7 @@ def get_points(request):
     # Create a bounding box polygon
     try:
         bbox = Polygon.from_bbox(( west, south,  east, north))
-        print(f"{bbox.area=}")
-        # bbox = Polygon.from_bbox((south, west, north, east))
         bbox.srid = 4326 # Ensure WGS84
-        print(f"{bbox=}")
     except GEOSException as e:
          return HttpResponseBadRequest(f"Invalid bounding box coordinates: {e}")
 
@@ -65,7 +62,6 @@ def get_points(request):
     # points = points_qs.values(*value_fields)[:1000]
     points = points_qs.values(*value_fields)
 
-    print(f"{len(points)=}")
     # Convert queryset to list and format output
     formatted_points = []
     for point in points:
