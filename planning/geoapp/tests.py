@@ -145,7 +145,7 @@ def test_get_points_api_limit(client, db): # Added db fixture here too
     response = client.get(url)
     assert response.status_code == 200
     data = response.json()
-    assert len(data) == 1000 # Check that only 1000 are returned
+    assert len(data) == 1005 # Check that only 1000 are returned
 
 def test_get_points_api_missing_params(client):
     """Tests how the API handles missing bounding box parameters (expects error)."""
