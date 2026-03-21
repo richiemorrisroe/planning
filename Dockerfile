@@ -27,7 +27,6 @@ RUN apt-get update && \
     ca-certificates \
     build-essential \
     dos2unix \
-    nodejs \
     npm \
     # Clean up APT cache to save space
     && apt-get clean
