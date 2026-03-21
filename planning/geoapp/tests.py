@@ -1,10 +1,14 @@
 import json
+from io import StringIO
 
+import pandas as pd
 import pytest
 import datetime as dt
 from django.urls import reverse
 from django.urls import resolve # For URL tests
 from django.contrib.gis.geos import Point, Polygon
+from django.core.management import call_command
+from django.core.management.base import CommandError
 
 
 from .models import PlanningApplication
@@ -12,6 +16,22 @@ from .views import home, get_points # For URL tests
 
 # Mark all tests in this module to use the database
 pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def minimal_parquet(tmp_path):
+    """Writes a single-row parquet file with valid lat/lon and returns its path."""
+    path = tmp_path / "test.parquet"
+    pd.DataFrame([{
+        'application_number': 'IMP001',
+        'application_status': 'PENDING',
+        'decision': 'N/A',
+        'development_address': '1 Test Street',
+        'latitude': 53.1,
+        'longitude': -8.1,
+    }]).to_parquet(path)
+    return path
+
 
 # --- Model Tests (pytest style) ---
 
@@ -230,6 +250,115 @@ def test_get_points_url_resolves():
     resolver = resolve('/api/points')
     assert resolver.func == get_points
     assert resolver.url_name == 'get_points'
+
+# --- Management Command Tests ---
+
+# -- update_application --
+
+def test_update_application_updates_fields(db):
+    app = PlanningApplication.objects.create(
+        application_number="UPD001",
+        location=Point(-8.1, 53.1, srid=4326),
+    )
+    call_command('update_application', app.pk)
+    app.refresh_from_db()
+    assert app.decision == "GRANTED"
+    assert app.decision_date == dt.date.today()
+    assert app.application_status.startswith("Updated Status")
+
+
+def test_update_application_prints_success(db):
+    app = PlanningApplication.objects.create(
+        application_number="UPD002",
+        location=Point(-8.1, 53.1, srid=4326),
+    )
+    out = StringIO()
+    call_command('update_application', app.pk, stdout=out)
+    assert 'Successfully updated' in out.getvalue()
+
+
+def test_update_application_raises_for_nonexistent_pk(db):
+    with pytest.raises(CommandError, match='does not exist'):
+        call_command('update_application', 99999)
+
+
+# -- import_parquet --
+
+
+
+def test_import_parquet_creates_record(db, minimal_parquet):
+    call_command('import_parquet', str(minimal_parquet))
+    assert PlanningApplication.objects.filter(application_number='IMP001').exists()
+
+
+def test_import_parquet_maps_fields_correctly(db, minimal_parquet):
+    call_command('import_parquet', str(minimal_parquet))
+    app = PlanningApplication.objects.get(application_number='IMP001')
+    assert app.application_status == 'PENDING'
+    assert app.decision == 'N/A'
+    assert app.development_address == '1 Test Street'
+
+
+def test_import_parquet_sets_location_from_lat_lon(db, minimal_parquet):
+    call_command('import_parquet', str(minimal_parquet))
+    app = PlanningApplication.objects.get(application_number='IMP001')
+    assert app.location is not None
+    assert pytest.approx(app.location.y) == 53.1   # latitude
+    assert pytest.approx(app.location.x) == -8.1   # longitude
+
+
+def test_import_parquet_null_location_for_invalid_coords(db, tmp_path):
+    path = tmp_path / "bad_coords.parquet"
+    pd.DataFrame([{
+        'application_number': 'IMP002',
+        'latitude': float('nan'),
+        'longitude': float('nan'),
+    }]).to_parquet(path)
+    call_command('import_parquet', str(path))
+    app = PlanningApplication.objects.get(application_number='IMP002')
+    assert app.location is None
+
+
+def test_import_parquet_handles_null_fields(db, tmp_path):
+    path = tmp_path / "nulls.parquet"
+    pd.DataFrame([{
+        'application_number': 'IMP003',
+        'application_status': None,
+        'decision': None,
+        'latitude': 53.1,
+        'longitude': -8.1,
+    }]).to_parquet(path)
+    call_command('import_parquet', str(path))
+    app = PlanningApplication.objects.get(application_number='IMP003')
+    assert app.application_status is None
+    assert app.decision is None
+
+
+def test_import_parquet_handles_date_field(db, tmp_path):
+    path = tmp_path / "dates.parquet"
+    pd.DataFrame([{
+        'application_number': 'IMP004',
+        'received_date': pd.Timestamp('2023-06-15'),
+        'latitude': 53.1,
+        'longitude': -8.1,
+    }]).to_parquet(path)
+    call_command('import_parquet', str(path))
+    app = PlanningApplication.objects.get(application_number='IMP004')
+    assert app.received_date == dt.date(2023, 6, 15)
+
+
+def test_import_parquet_writes_error_for_missing_file(db):
+    err = StringIO()
+    call_command('import_parquet', '/nonexistent/path.parquet', stderr=err)
+    assert 'not found' in err.getvalue().lower()
+
+
+def test_import_parquet_prints_success_count(db, minimal_parquet):
+    out = StringIO()
+    call_command('import_parquet', str(minimal_parquet), stdout=out)
+    assert '1' in out.getvalue()
+    assert 'imported successfully' in out.getvalue()
+
 
 # def test_get_points_can_find_some_planning_applications(client):
 #     """this basically catches breakages in displaying the planning applications"""
