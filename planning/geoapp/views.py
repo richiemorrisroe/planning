@@ -32,9 +32,44 @@ def get_points(request):
         south = float(request.GET.get('south'))
         east = float(request.GET.get('east'))
         west = float(request.GET.get('west'))
-        
+
     except (TypeError, ValueError):
         return HttpResponseBadRequest("Missing or invalid bounding box parameters (north, south, east, west).")
+
+    try:
+        zoom = int(request.GET.get('zoom', 13))
+    except (TypeError, ValueError):
+        zoom = 13
+
+    CLUSTER_ZOOM_THRESHOLD = 13
+
+    if zoom < CLUSTER_ZOOM_THRESHOLD:
+        grid_size = 360.0 / (4 * (2 ** zoom))
+        from django.db import connection
+        with connection.cursor() as cursor:
+            cursor.execute("""
+                SELECT
+                    ST_AsGeoJSON(ST_Centroid(ST_Collect(location))) AS centroid,
+                    COUNT(*) AS count
+                FROM geoapp_planningapplication
+                WHERE location && ST_MakeEnvelope(%s, %s, %s, %s, 4326)
+                GROUP BY ST_SnapToGrid(location, %s)
+            """, [west, south, east, north, grid_size])
+            rows = cursor.fetchall()
+
+        clusters = []
+        for row in rows:
+            print(f"{row[1]=}")
+            geojson = json.loads(row[0])
+            lon, lat = geojson['coordinates']
+            clusters.append({
+                'latitude': lat,
+                'longitude': lon,
+                'count': row[1],
+                'is_cluster': True,
+            })
+        print("{clusters=}")
+        return JsonResponse(clusters, safe=False)
 
     # Create a bounding box polygon
     try:

@@ -147,6 +147,69 @@ def test_get_points_api_limit(client, db): # Added db fixture here too
     data = response.json()
     assert len(data) == 1005 # Check that only 1000 are returned
 
+def test_get_points_api_low_zoom_returns_clusters(client, setup_points):
+    """Tests that a low zoom level returns cluster objects."""
+    url = reverse('get_points') + "?north=54&south=52&east=-7&west=-9&zoom=7"
+    response = client.get(url)
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) > 0
+    for item in data:
+        assert item['is_cluster'] is True
+        assert 'count' in item
+        assert 'latitude' in item
+        assert 'longitude' in item
+
+def test_get_points_api_high_zoom_returns_individual(client, setup_points):
+    """Tests that a high zoom level returns individual point objects."""
+    url = reverse('get_points') + "?north=53.2&south=53.0&east=-8.0&west=-8.2&zoom=14"
+    response = client.get(url)
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 2
+    for item in data:
+        assert 'ApplicationNumber' in item
+        assert 'is_cluster' not in item
+
+def test_get_points_api_cluster_count_correct(client, db):
+    """Tests that two nearby points in the same grid cell come back as one cluster with count=2."""
+    # Place two very close points that will fall in the same grid cell at zoom 7
+    PlanningApplication.objects.create(
+        location=Point(-8.1, 53.1, srid=4326), application_number="CLUSTER_A"
+    )
+    PlanningApplication.objects.create(
+        location=Point(-8.1001, 53.1001, srid=4326), application_number="CLUSTER_B"
+    )
+    url = reverse('get_points') + "?north=54&south=52&east=-7&west=-9&zoom=7"
+    response = client.get(url)
+    assert response.status_code == 200
+    data = response.json()
+    assert len(data) == 1
+    assert data[0]['count'] == 2
+    assert data[0]['is_cluster'] is True
+
+def test_get_points_api_low_zoom_total_count_matches_point_count(client, db):
+    """Total count across all clusters must equal total individual points in bounds."""
+    # 5 closely-spaced points (one grid cell) and 3 far away (another grid cell)
+    for i in range(5):
+        PlanningApplication.objects.create(
+            location=Point(-8.1 + i * 0.001, 53.1, srid=4326),
+            application_number=f"NEAR_{i}",
+        )
+    for i in range(3):
+        PlanningApplication.objects.create(
+            location=Point(-6.5 + i * 0.001, 54.5, srid=4326),
+            application_number=f"FAR_{i}",
+        )
+
+    url = reverse('get_points') + "?north=55&south=52&east=-5&west=-10&zoom=7"
+    response = client.get(url)
+    assert response.status_code == 200
+    data = response.json()
+    assert all(c.get('is_cluster') for c in data), "All items should be clusters at low zoom"
+    total = sum(c['count'] for c in data)
+    assert total == 8, f"Expected total count of 8, got {total}"
+
 def test_get_points_api_missing_params(client):
     """Tests how the API handles missing bounding box parameters (expects error)."""
     url = reverse('get_points') # No query parameters
