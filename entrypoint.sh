@@ -12,7 +12,11 @@ echo "Running Database Migrations..."
 # Apply migrations to update database schema
 /root/.local/bin/uv run planning/manage.py migrate --noinput
 
-echo "Running tests..."
+echo "Running JavaScript tests..."
+npm test
+echo "JavaScript tests finished."
+
+echo "Running Python tests..."
 /root/.local/bin/uv run pytest planning
 echo "Tests finished."
 

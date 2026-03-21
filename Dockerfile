@@ -27,6 +27,8 @@ RUN apt-get update && \
     ca-certificates \
     build-essential \
     dos2unix \
+    nodejs \
+    npm \
     # Clean up APT cache to save space
     && apt-get clean
     # && rm -rf /var/lib/apt/lists/*
@@ -45,9 +47,11 @@ ENV UV_COMPILE_BYTECODE=1
 
 # Copy dependency files
 COPY pyproject.toml uv.lock ./
+COPY package.json ./
 
-# Install dependencies using uv
+# Install dependencies using uv and npm
 RUN uv sync  --frozen
+RUN npm install
 
 # Copy the application code into the container
 COPY ./planning ./planning
